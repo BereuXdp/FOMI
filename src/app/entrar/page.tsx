@@ -7,7 +7,6 @@ import { Suspense, useState } from "react";
 import { MARCA } from "@/lib/marca";
 import { FomiLogo } from "@/components/Logo";
 import { useSessao } from "@/lib/sessao";
-import { useLoja } from "@/lib/store";
 
 export default function Pagina() {
   return (
@@ -21,33 +20,35 @@ function Entrar() {
   const params = useSearchParams();
   const router = useRouter();
   const entrar = useSessao((s) => s.entrar);
-  const mudarAssinatura = useLoja((s) => s.mudarAssinatura);
   const [modo, setModo] = useState<"entrar" | "criar">(params.get("modo") === "criar" ? "criar" : "entrar");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
   const saiu = params.get("saiu") === "1";
+
+  const ir = async (m: "entrar" | "criar" | "teste") => {
+    setEnviando(true);
+    setErro("");
+    try {
+      const { plano } = await entrar(m, email, senha);
+      const volta = params.get("volta");
+      router.replace(volta?.startsWith("/painel") ? volta : plano === "pro" ? "/painel" : "/painel/cardapio");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não deu para entrar.");
+      setEnviando(false);
+    }
+  };
 
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErro("Digite um e-mail válido.");
     if (senha.length < 6) return setErro("A senha precisa ter pelo menos 6 caracteres.");
-    entrar(email);
-    irParaPainel();
+    ir(modo);
   };
 
-  const irParaPainel = () => {
-    const volta = params.get("volta");
-    const pro = useLoja.getState().assinatura.plano === "pro";
-    router.replace(volta?.startsWith("/painel") ? volta : pro ? "/painel" : "/painel/cardapio");
-  };
-
-  /** Só no protótipo: entra direto numa conta de teste. */
-  const entrarTeste = () => {
-    entrar("teste@cardapio.test");
-    mudarAssinatura({ plano: "pro", desde: Date.now() }); // tudo liberado para testar
-    irParaPainel();
-  };
+  /** Entra na conta de teste (a loja de exemplo do site, com o Pro liberado). */
+  const entrarTeste = () => ir("teste");
 
   const campo = "w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 outline-none transition focus:border-tinta";
 
@@ -78,7 +79,7 @@ function Entrar() {
               <input type="password" autoComplete={modo === "entrar" ? "current-password" : "new-password"} value={senha} onChange={(e) => setSenha(e.target.value)} className={campo} placeholder="Pelo menos 6 caracteres" />
             </label>
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5B35] py-4 font-bold text-[#1c1a16]">
+            <button disabled={enviando} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5B35] py-4 font-bold text-[#1c1a16] disabled:opacity-60">
               {modo === "entrar" ? "Entrar" : "Criar meu cardápio"} <ArrowRight className="size-4" />
             </button>
           </form>
@@ -86,12 +87,12 @@ function Entrar() {
           <div className="my-5 flex items-center gap-3 text-xs font-semibold text-suave">
             <span className="h-px flex-1 bg-linha" /> ou <span className="h-px flex-1 bg-linha" />
           </div>
-          <button type="button" onClick={entrarTeste} className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-tinta py-3.5 font-bold transition hover:bg-tinta hover:text-[#f4efe6]">
+          <button type="button" disabled={enviando} onClick={entrarTeste} className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-tinta py-3.5 font-bold transition hover:bg-tinta hover:text-[#f4efe6]">
             <FlaskConical className="size-4" /> Acessar sem conta (teste, tudo liberado)
           </button>
 
           <p className="mt-6 flex gap-2 rounded-2xl border border-linha p-3 text-xs text-suave">
-            <Info className="size-4 shrink-0" /> Protótipo: qualquer e-mail e senha entram. O login de verdade chega junto com o banco de dados.
+            <Info className="size-4 shrink-0" /> A conta de teste é compartilhada: o que você mudar nela aparece para todo mundo que testar.
           </p>
         </div>
       </div>

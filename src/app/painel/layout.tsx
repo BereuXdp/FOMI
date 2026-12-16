@@ -12,7 +12,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MARCA } from "@/lib/marca";
 import { FomiNome, FomiSelo } from "@/components/Logo";
-import { useLoja, useMontado } from "@/lib/store";
+import { ligarPainel, useLoja, useMontado } from "@/lib/store";
 import { FUNDOS, textoSobre, usePainelEscuro, usePreferencias } from "@/lib/preferencias";
 
 type Item = { href: string; t: string; icone: LucideIcon; pro?: boolean; externo?: boolean };
@@ -45,15 +45,26 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const caminho = usePathname();
   const montado = useMontado();
   const router = useRouter();
-  const { email, nome: nomeConta, sair } = useSessao();
+  const { email, nome: nomeConta, sair, carregado, carregar } = useSessao();
+  useEffect(() => { if (!carregado) carregar(); }, [carregado, carregar]);
   // painel só para quem entrou
   useEffect(() => {
-    if (montado && !email) router.replace(`/entrar?volta=${encodeURIComponent(caminho)}`);
-  }, [montado, email, caminho, router]);
-  const deslogar = () => {
-    sair();
+    if (carregado && !email) router.replace(`/entrar?volta=${encodeURIComponent(caminho)}`);
+  }, [carregado, email, caminho, router]);
+  const deslogar = async () => {
+    await sair();
     router.replace("/entrar?saiu=1");
   };
+
+  // dados da loja vêm do servidor; mudanças voltam para ele sozinhas
+  const logado = !!email;
+  const [pronto, setPronto] = useState(false);
+  const [falha, setFalha] = useState("");
+  useEffect(() => {
+    if (!logado) return;
+    return ligarPainel(() => setPronto(true), (e) => setFalha(e.message));
+  }, [logado]);
+  const semSalvar = useLoja((s) => s.semSalvar);
 
   const { loja, pedidos, integracoes } = useLoja();
   const [trocando, setTrocando] = useState(false);
@@ -300,7 +311,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         )}
-        {montado && email ? children : null}
+        {(falha || semSalvar) && (
+          <p role="alert" className="mb-4 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+            {falha ? `Não consegui carregar sua loja: ${falha}` : `Uma mudança não foi salva: ${semSalvar}`}
+          </p>
+        )}
+        {montado && email && pronto ? children : !falha && <Loader2 className="mx-auto mt-20 size-6 animate-spin text-suave" aria-label="Carregando" />}
       </main>
       {aviso && (
         <div role="status" className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${aviso.ok ? "bg-tinta" : "bg-red-600"}`}>

@@ -4,26 +4,36 @@ import { Check, LocateFixed, LocateOff, MapPin, MessageCircle, Navigation, Phone
 import { use, useEffect, useRef, useState } from "react";
 import { Mapa, type Marcador } from "@/components/Mapa";
 import { brl, descreverEscolhas, ROTULO_PAGAMENTO } from "@/lib/formato";
-import { emitir } from "@/lib/integracoes";
+import { api, useAoVivo } from "@/lib/api";
 import { distanciaKm, minutosAte, pararSimulacao } from "@/lib/mapa";
-import { useLoja, useMontado } from "@/lib/store";
+import type { Entregador, Loja, Pedido } from "@/lib/tipos";
 
 /**
  * Tela do entregador (abre no celular dele, sem instalar nada).
  * Com "Compartilhar minha localização" ligado, o GPS do celular atualiza o mapa
- * da loja e do cliente. No protótipo isso só sincroniza abas do mesmo navegador;
- * com o banco de dados, funciona entre celulares.
+ * da loja e do cliente (a posição vai para o servidor).
  */
 export default function AppEntregador({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const montado = useMontado();
-  const { entregadores, pedidos, loja, moverEntregador, mudarStatus } = useLoja();
+  const { dados, erro: falha } = useAoVivo<{ loja: Loja; eu: Entregador; pedido: Pedido | null }>(`/api/entregadores/${id}`, 4000);
   const [gps, setGps] = useState(false);
   const [erro, setErro] = useState("");
+  const [minhaPosicao, setMinhaPosicao] = useState<Entregador["posicao"]>();
+  const [entregue, setEntregue] = useState<string | null>(null);
   const vigia = useRef<number | null>(null);
 
-  const eu = entregadores.find((e) => e.id === id);
-  const pedido = pedidos.find((p) => p.entregadorId === id && p.status === "a_caminho");
+  const moverEntregador = (p: { lat: number; lng: number }) => {
+    setMinhaPosicao({ ...p, em: Date.now(), origem: "gps" });
+    api(`/api/entregadores/${id}`, "POST", { ...p, origem: "gps" }).catch(() => {});
+  };
+  const concluir = async (pedidoId: string) => {
+    try {
+      await api(`/api/pedidos/${pedidoId}`, "PATCH", { status: "concluido", entregador: id });
+      setEntregue(pedidoId);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não deu para marcar como entregue.");
+    }
+  };
 
   useEffect(() => () => { if (vigia.current !== null) navigator.geolocation.clearWatch(vigia.current); }, []);
 
@@ -38,14 +48,18 @@ export default function AppEntregador({ params }: { params: Promise<{ id: string
     setErro("");
     pararSimulacao(id);
     vigia.current = navigator.geolocation.watchPosition(
-      (pos) => { moverEntregador(id, { lat: pos.coords.latitude, lng: pos.coords.longitude }, "gps"); setGps(true); },
+      (pos) => { moverEntregador({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setGps(true); },
       (e) => { setErro(e.code === 1 ? "Permita o acesso à localização para a loja e o cliente verem você no mapa." : "Não consegui pegar o GPS agora."); setGps(false); },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
   };
 
-  if (!montado) return null;
-  if (!eu) return <p className="p-10 text-center">Entregador não encontrado.</p>;
+  if (falha && !dados) return <p className="p-10 text-center">{falha.status === 404 ? "Entregador não encontrado." : falha.message}</p>;
+  if (!dados) return null;
+  const { loja } = dados;
+  const eu = { ...dados.eu, posicao: minhaPosicao ?? dados.eu.posicao };
+  // logo depois de marcar como entregue, não mostra mais o pedido (a próxima busca já vem sem ele)
+  const pedido = dados.pedido && dados.pedido.id !== entregue ? dados.pedido : undefined;
 
   const km = eu.posicao && pedido?.destino ? distanciaKm(eu.posicao, pedido.destino) : null;
   const marcadores: Marcador[] = [{ id: "loja", ponto: loja.local, tipo: "loja", rotulo: loja.nome }];
@@ -115,7 +129,7 @@ export default function AppEntregador({ params }: { params: Promise<{ id: string
           </div>
 
           <button
-            onClick={() => { pararSimulacao(id); mudarStatus(pedido.id, "concluido"); emitir("pedido.status", { pedido: pedido.numero, status: "concluido" }); }}
+            onClick={() => { pararSimulacao(id); concluir(pedido.id); }}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-green-600 py-4 text-lg font-bold text-white"
           >
             <Check className="size-5" /> Entreguei

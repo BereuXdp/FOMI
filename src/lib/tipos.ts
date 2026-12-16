@@ -1,3 +1,5 @@
+import type { Ciclo, Plano } from "./planos";
+
 export type Tag = "vegetariano" | "sem_lactose" | "picante" | "mais_pedido" | "novo";
 
 export type Opcao = { id: string; nome: string; preco: number };
@@ -147,3 +149,5 @@ export type Pedido = {
   destino?: Ponto; // onde o cliente está (endereço localizado no mapa)
   entregadorId?: string;
 };
+
+export type Assinatura = { plano: Plano; ciclo: Ciclo; desde?: number };

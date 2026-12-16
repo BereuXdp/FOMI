@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Campo, Contador, Folha, estiloInput } from "@/components/ui";
 import { ROTULO_PAGAMENTO, brl, descreverEscolhas, somaItens } from "@/lib/formato";
-import { emitir } from "@/lib/integracoes";
 import { localizarPedido } from "@/lib/mapa";
 import { useLoja } from "@/lib/store";
 import type { GrupoPedido, ItemCarrinho, Pagamento, Participante, TipoEntrega } from "@/lib/tipos";
@@ -169,11 +168,17 @@ function Dados({ mesa, grupo, nomeEu, voltar }: { mesa?: number; grupo?: GrupoPe
   const taxa = tipo === "entrega" ? loja.taxaEntrega : 0;
   const total = subtotal + taxa;
 
-  const enviar = () => {
+  const [enviando, setEnviando] = useState(false);
+  const enviar = async () => {
+    if (enviando) return;
     if (nome.trim().length < 2) return setErro("Diga seu nome.");
     if (tipo !== "mesa" && tel.replace(/\D/g, "").length < 10) return setErro("Informe um WhatsApp com DDD.");
     if (tipo === "entrega" && endereco.trim().length < 8) return setErro("Informe o endereço completo.");
-    const p = fazerPedido(
+    setErro("");
+    setEnviando(true);
+    let p;
+    try {
+      p = await fazerPedido(
       {
         cliente: nome.trim(), telefone: tel, tipo, mesa: tipo === "mesa" ? mesa : undefined,
         endereco: tipo === "entrega" ? endereco.trim() : undefined, pagamento: pag,
@@ -182,8 +187,12 @@ function Dados({ mesa, grupo, nomeEu, voltar }: { mesa?: number; grupo?: GrupoPe
       itens,
       grupo ? { participantes: grupo.participantes, divisao } : undefined,
       grupo?.codigo,
-    );
-    emitir("pedido.novo", { numero: p.numero, cliente: p.cliente, tipo: p.tipo, mesa: p.mesa, total: p.total, itens: p.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, preco: i.precoUnit })) });
+      );
+    } catch (e) {
+      setEnviando(false);
+      return setErro(e instanceof Error ? e.message : "Não deu para enviar o pedido.");
+    }
+    // o aviso de pedido novo para o webhook da loja sai do servidor
     if (p.tipo === "entrega" && p.endereco) localizarPedido(p.id, p.endereco);
     router.push(`/pedido/${p.id}`);
   };
@@ -263,7 +272,7 @@ function Dados({ mesa, grupo, nomeEu, voltar }: { mesa?: number; grupo?: GrupoPe
         {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
       </div>
       <div className="border-t border-linha px-5 py-4">
-        <button onClick={enviar} className="bg-cor w-full rounded-2xl py-3.5 font-bold text-white">Enviar pedido · {brl(total)}</button>
+        <button onClick={enviar} disabled={enviando} className="bg-cor w-full rounded-2xl py-3.5 font-bold text-white disabled:opacity-60">{enviando ? "Enviando..." : `Enviar pedido · ${brl(total)}`}</button>
       </div>
     </>
   );

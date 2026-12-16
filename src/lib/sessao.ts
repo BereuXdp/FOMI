@@ -1,45 +1,43 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { api } from "./api";
 
-/**
- * Sessão do dono da loja. No protótipo só guarda o e-mail neste navegador (a senha não é
- * conferida nem guardada). Com o backend, aqui entra o login de verdade.
- */
+/** Sessão do dono da loja. A sessão é um cookie que o servidor guarda; aqui ficam só os dados da conta. */
+type Conta = { email: string; nome: string; telefone: string; senhaTrocadaEm?: number };
+
 type Sessao = {
   email: string | null;
   nome: string;
   telefone: string;
-  /** quando a senha foi trocada pela última vez (a senha em si não fica guardada no protótipo) */
   senhaTrocadaEm?: number;
-  entrar: (email: string) => void;
-  sair: () => void;
-  atualizar: (p: Partial<Pick<Sessao, "email" | "nome" | "telefone" | "senhaTrocadaEm">>) => void;
+  /** já perguntou ao servidor quem está logado */
+  carregado: boolean;
+  carregar: () => Promise<void>;
+  entrar: (modo: "entrar" | "criar" | "teste", email?: string, senha?: string) => Promise<{ plano: string }>;
+  sair: () => Promise<void>;
+  atualizar: (p: Partial<Pick<Conta, "email" | "nome" | "telefone">>) => Promise<void>;
+  trocarSenha: (atual: string, nova: string) => Promise<void>;
 };
 
-const CHAVE = "cardapio-sessao-v1";
+const vazio = { email: null, nome: "", telefone: "", senhaTrocadaEm: undefined };
 
-/** "joao.silva@x.com" → "Joao Silva" */
-const nomeDoEmail = (e: string) => e.split("@")[0].split(/[._-]+/).filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join(" ");
-
-export const useSessao = create<Sessao>()(
-  persist(
-    (set) => ({
-      email: null,
-      nome: "",
-      telefone: "",
-      entrar: (email) => set((s) => ({ email: email.trim().toLowerCase(), nome: s.nome || nomeDoEmail(email) })),
-      sair: () => set({ email: null }),
-      atualizar: (p) => set(p),
-    }),
-    { name: CHAVE, partialize: (s) => ({ email: s.email, nome: s.nome, telefone: s.telefone, senhaTrocadaEm: s.senhaTrocadaEm }) },
-  ),
-);
-
-// Sair em uma aba tira o painel das outras abas também
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (e) => {
-    if (e.key === CHAVE) useSessao.persist.rehydrate();
-  });
-}
+export const useSessao = create<Sessao>()((set) => ({
+  ...vazio,
+  carregado: false,
+  carregar: async () => {
+    const c = await api<Conta | null>("/api/conta").catch(() => null);
+    set({ ...(c ?? vazio), carregado: true });
+  },
+  entrar: async (modo, email, senha) => {
+    const c = await api<Conta & { plano: string }>("/api/conta/entrar", "POST", { modo, email, senha });
+    set({ ...c, carregado: true });
+    return c;
+  },
+  sair: async () => {
+    await api("/api/conta", "DELETE").catch(() => {});
+    set({ ...vazio, carregado: true });
+  },
+  atualizar: async (p) => set(await api<Conta>("/api/conta", "PATCH", p)),
+  trocarSenha: async (atual, nova) => set(await api<Conta>("/api/conta/senha", "POST", { atual, nova })),
+}));

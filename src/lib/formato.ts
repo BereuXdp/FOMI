@@ -3,7 +3,8 @@ import type { Escolha, ItemCarrinho, Pagamento, StatusPedido, Tag, TipoEntrega }
 export const brl = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export const novoId = () => Math.random().toString(36).slice(2, 10);
+/** 12 letras aleatórias de verdade (getRandomValues funciona também fora de https). */
+export const novoId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 
 export const codigoGrupo = () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

@@ -3,21 +3,22 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { CATEGORIAS_DEMO, ENTREGADORES_DEMO, INTEGRACOES_INICIAIS, LOJA_DEMO, PRODUTOS_DEMO } from "./demo";
-import type { Ciclo, Plano } from "./planos";
-import { CORES_PESSOA, codigoGrupo, novoId, somaItens } from "./formato";
+import { api } from "./api";
+import { CATEGORIAS_DEMO, INTEGRACOES_INICIAIS, LOJA_DEMO, PRODUTOS_DEMO } from "./demo";
+import { CORES_PESSOA, codigoGrupo, novoId } from "./formato";
+import { aplicarNoGrupo, type AcaoGrupo } from "./grupo";
 import type {
-  Categoria, Entregador, GrupoPedido, Integracoes, ItemCarrinho, LogIntegracao, Loja, Pagamento, Participante, Pedido, Ponto, Produto, StatusPedido, TipoEntrega,
+  Assinatura, Categoria, Entregador, GrupoPedido, Integracoes, ItemCarrinho, LogIntegracao, Loja, Pagamento, Participante, Pedido, Ponto, Produto, StatusPedido, TipoEntrega,
 } from "./tipos";
 
 /**
- * Protótipo: tudo fica no localStorage do navegador.
- * Abas diferentes do mesmo navegador se sincronizam (evento "storage"),
- * então dá para testar painel + cardápio + pedido em grupo lado a lado.
- * No produto real isso vira banco de dados + tempo real (ex.: Supabase / websockets).
+ * Estado das telas. Os dados moram no banco (rotas em /api):
+ * - painel: ligarPainel() carrega a loja do dono, salva cada mudança e busca pedidos novos a cada poucos segundos;
+ * - cardápio: abrirLoja() carrega o cardápio público; o pedido em grupo é buscado de novo enquanto está aberto.
+ * No navegador ficam só a sacola e os dados do cliente.
  */
 
-const CHAVE = "cardapio-digital-v1";
+const CHAVE = "cardapio-digital-v2";
 
 export type DadosCheckout = {
   cliente: string;
@@ -29,6 +30,8 @@ export type DadosCheckout = {
   trocoPara?: number;
 };
 
+export type { Assinatura };
+
 type Estado = {
   loja: Loja;
   categorias: Categoria[];
@@ -36,12 +39,13 @@ type Estado = {
   pedidos: Pedido[];
   grupos: Record<string, GrupoPedido>;
   carrinho: ItemCarrinho[];
-  ultimoNumero: number;
   cliente: { nome: string; telefone: string; endereco: string };
   entregadores: Entregador[];
   integracoes: Integracoes;
   logIntegracoes: LogIntegracao[];
   assinatura: Assinatura;
+  /** mensagem quando uma mudança do painel não chegou ao servidor */
+  semSalvar: string | null;
 
   // carrinho
   adicionar: (item: ItemCarrinho) => void;
@@ -60,7 +64,7 @@ type Estado = {
   cancelarGrupo: (codigo: string) => void;
 
   // pedidos
-  fazerPedido: (d: DadosCheckout, itens: ItemCarrinho[], grupo?: Pedido["grupo"], codigoGrupo?: string) => Pedido;
+  fazerPedido: (d: DadosCheckout, itens: ItemCarrinho[], grupo?: Pedido["grupo"], codigoGrupo?: string) => Promise<Pedido>;
   mudarStatus: (id: string, status: StatusPedido) => void;
 
   // painel
@@ -70,7 +74,7 @@ type Estado = {
   importar: (categorias: Categoria[], produtos: Produto[], modo: "somar" | "substituir") => void;
   salvarCategoria: (c: Categoria) => void;
   removerCategoria: (id: string) => void;
-  restaurarDemo: () => void;
+  restaurarDemo: () => Promise<void>;
 
   // entregas
   definirDestino: (pedidoId: string, p: Ponto) => void;
@@ -87,9 +91,6 @@ type Estado = {
   mudarAssinatura: (a: Partial<Assinatura>) => void;
 };
 
-export type Assinatura = { plano: Plano; ciclo: Ciclo; desde?: number };
-const assinaturaInicial = (): Assinatura => ({ plano: "gratis", ciclo: "anual" });
-
 const inicial = () => ({
   loja: LOJA_DEMO,
   categorias: CATEGORIAS_DEMO,
@@ -97,214 +98,284 @@ const inicial = () => ({
   pedidos: [] as Pedido[],
   grupos: {} as Record<string, GrupoPedido>,
   carrinho: [] as ItemCarrinho[],
-  ultimoNumero: 100,
   cliente: { nome: "", telefone: "", endereco: "" },
-  entregadores: ENTREGADORES_DEMO,
+  entregadores: [] as Entregador[],
   integracoes: INTEGRACOES_INICIAIS,
   logIntegracoes: [] as LogIntegracao[],
-  assinatura: assinaturaInicial(),
+  assinatura: { plano: "gratis", ciclo: "anual" } as Assinatura,
+  semSalvar: null as string | null,
 });
+
+/** Falha de gravação do painel: aparece no topo do painel. */
+const avisar = (e: unknown) => useLoja.setState({ semSalvar: e instanceof Error ? e.message : "Não consegui salvar." });
+
+/** Manda uma ação do grupo para o servidor e fica com a versão dele (a mais nova). */
+const noServidor = (codigo: string, a: AcaoGrupo) =>
+  api<GrupoPedido>(`/api/grupos/${codigo}`, "POST", a)
+    .then((g) => useLoja.setState((s) => ({ grupos: { ...s.grupos, [codigo]: g } })))
+    .catch(() => {});
+
+const mudarPedido = (id: string, corpo: object) => api(`/api/pedidos/${id}`, "PATCH", corpo).catch(avisar);
 
 export const useLoja = create<Estado>()(
   persist(
-    (set, get) => ({
-      ...inicial(),
-
-      adicionar: (item) => set((s) => ({ carrinho: [...s.carrinho, item] })),
-      mudarQtd: (uid, qtd) =>
-        set((s) => ({
-          carrinho: qtd <= 0 ? s.carrinho.filter((i) => i.uid !== uid) : s.carrinho.map((i) => (i.uid === uid ? { ...i, qtd } : i)),
-        })),
-      limparCarrinho: () => set({ carrinho: [] }),
-
-      criarGrupo: (eu) => {
-        const codigo = codigoGrupo();
-        set((s) => ({
-          grupos: {
-            ...s.grupos,
-            [codigo]: {
-              codigo, donoId: eu.id, participantes: [eu], prontos: [], status: "aberto", criadoEm: Date.now(),
-              // o que já estava na sacola entra no grupo como meu
-              itens: s.carrinho.map((i) => ({ ...i, participanteId: eu.id })),
-            },
-          },
-          carrinho: [],
-        }));
-        return codigo;
-      },
-      entrarGrupo: (codigo, eu) => {
+    (set, get) => {
+      /** Aplica a ação no grupo daqui na hora e manda para o servidor. */
+      const noGrupo = (codigo: string, a: AcaoGrupo) => {
         const g = get().grupos[codigo];
-        if (!g || g.status !== "aberto") return false;
-        if (!g.participantes.some((p) => p.id === eu.id)) {
-          const cor = CORES_PESSOA[g.participantes.length % CORES_PESSOA.length];
+        if (!g) return;
+        set((s) => ({ grupos: { ...s.grupos, [codigo]: aplicarNoGrupo(g, a) } }));
+        noServidor(codigo, a);
+      };
+
+      return {
+        ...inicial(),
+
+        adicionar: (item) => set((s) => ({ carrinho: [...s.carrinho, item] })),
+        mudarQtd: (uid, qtd) =>
           set((s) => ({
-            grupos: { ...s.grupos, [codigo]: { ...g, participantes: [...g.participantes, { ...eu, cor }] } },
+            carrinho: qtd <= 0 ? s.carrinho.filter((i) => i.uid !== uid) : s.carrinho.map((i) => (i.uid === uid ? { ...i, qtd } : i)),
+          })),
+        limparCarrinho: () => set({ carrinho: [] }),
+
+        criarGrupo: (eu) => {
+          const codigo = codigoGrupo();
+          const grupo: GrupoPedido = {
+            codigo, donoId: eu.id, participantes: [{ ...eu, cor: CORES_PESSOA[0] }], prontos: [], status: "aberto", criadoEm: Date.now(),
+            // o que já estava na sacola entra no grupo como meu
+            itens: get().carrinho.map((i) => ({ ...i, participanteId: eu.id })),
+          };
+          set((s) => ({ grupos: { ...s.grupos, [codigo]: grupo }, carrinho: [] }));
+          api(`/api/grupos/${codigo}`, "PUT", { slug: get().loja.slug, grupo }).catch(() =>
+            // não criou no servidor: os itens voltam para a sacola
+            set((s) => ({ grupos: { ...s.grupos, [codigo]: { ...grupo, status: "cancelado" } }, carrinho: [...s.carrinho, ...grupo.itens.map((i) => ({ ...i, participanteId: undefined }))] })),
+          );
+          return codigo;
+        },
+        entrarGrupo: (codigo, eu) => {
+          const g = get().grupos[codigo];
+          if (!g || g.status !== "aberto") return false;
+          if (!g.participantes.some((p) => p.id === eu.id)) noGrupo(codigo, { tipo: "entrar", eu });
+          return true;
+        },
+        adicionarNoGrupo: (codigo, item) => noGrupo(codigo, { tipo: "adicionar", item }),
+        mudarQtdGrupo: (codigo, uid, qtd) => noGrupo(codigo, { tipo: "qtd", uid, qtd }),
+        marcarPronto: (codigo, pessoaId, pronto) => noGrupo(codigo, { tipo: "pronto", pessoaId, pronto }),
+        sairGrupo: (codigo, pessoaId) => {
+          const g = get().grupos[codigo];
+          if (!g) return;
+          set((s) => ({ carrinho: [...s.carrinho, ...g.itens.filter((i) => i.participanteId === pessoaId).map((i) => ({ ...i, participanteId: undefined }))] }));
+          noGrupo(codigo, { tipo: "sair", pessoaId });
+        },
+        cancelarGrupo: (codigo) => {
+          const g = get().grupos[codigo];
+          if (!g) return;
+          set((s) => ({ carrinho: [...s.carrinho, ...g.itens.filter((i) => i.participanteId === g.donoId).map((i) => ({ ...i, participanteId: undefined }))] }));
+          noGrupo(codigo, { tipo: "cancelar", pessoaId: g.donoId });
+        },
+
+        fazerPedido: async (d, itens, grupo, codigo) => {
+          // o servidor refaz os preços e dá o número do pedido
+          const pedido = await api<Pedido>(`/api/lojas/${get().loja.slug}/pedidos`, "POST", { ...d, itens, divisao: grupo?.divisao, codigo });
+          set((st) => ({
+            carrinho: codigo ? st.carrinho : [],
+            cliente: { nome: d.cliente, telefone: d.telefone, endereco: d.endereco ?? st.cliente.endereco },
+            grupos: codigo && st.grupos[codigo]
+              ? { ...st.grupos, [codigo]: { ...st.grupos[codigo], status: "enviado", pedidoId: pedido.id } }
+              : st.grupos,
           }));
-        }
-        return true;
-      },
-      adicionarNoGrupo: (codigo, item) =>
-        set((s) => {
-          const g = s.grupos[codigo];
-          if (!g) return s;
-          return {
-            grupos: {
-              ...s.grupos,
-              [codigo]: { ...g, itens: [...g.itens, item], prontos: g.prontos.filter((p) => p !== item.participanteId) },
-            },
-          };
-        }),
-      mudarQtdGrupo: (codigo, uid, qtd) =>
-        set((s) => {
-          const g = s.grupos[codigo];
-          if (!g) return s;
-          const itens = qtd <= 0 ? g.itens.filter((i) => i.uid !== uid) : g.itens.map((i) => (i.uid === uid ? { ...i, qtd } : i));
-          return { grupos: { ...s.grupos, [codigo]: { ...g, itens } } };
-        }),
-      marcarPronto: (codigo, pessoaId, pronto) =>
-        set((s) => {
-          const g = s.grupos[codigo];
-          if (!g) return s;
-          const prontos = pronto ? [...new Set([...g.prontos, pessoaId])] : g.prontos.filter((p) => p !== pessoaId);
-          return { grupos: { ...s.grupos, [codigo]: { ...g, prontos } } };
-        }),
+          return pedido;
+        },
+        mudarStatus: (id, status) => {
+          set((s) => ({
+            pedidos: s.pedidos.map((p) =>
+              p.id === id ? { ...p, status, historico: [...p.historico, { status, em: Date.now() }] } : p,
+            ),
+          }));
+          mudarPedido(id, { status });
+        },
 
-      sairGrupo: (codigo, pessoaId) =>
-        set((s) => {
-          const g = s.grupos[codigo];
-          if (!g) return s;
-          return {
-            grupos: {
-              ...s.grupos,
-              [codigo]: {
-                ...g,
-                participantes: g.participantes.filter((p) => p.id !== pessoaId),
-                itens: g.itens.filter((i) => i.participanteId !== pessoaId),
-                prontos: g.prontos.filter((p) => p !== pessoaId),
-              },
-            },
-            carrinho: [...s.carrinho, ...g.itens.filter((i) => i.participanteId === pessoaId).map((i) => ({ ...i, participanteId: undefined }))],
-          };
-        }),
-      cancelarGrupo: (codigo) =>
-        set((s) => {
-          const g = s.grupos[codigo];
-          if (!g) return s;
-          return {
-            grupos: { ...s.grupos, [codigo]: { ...g, status: "cancelado" } },
-            carrinho: [...s.carrinho, ...g.itens.filter((i) => i.participanteId === g.donoId).map((i) => ({ ...i, participanteId: undefined }))],
-          };
-        }),
+        salvarLoja: (l) => set((s) => ({ loja: { ...s.loja, ...l } })),
+        salvarProduto: (p) =>
+          set((s) => ({
+            produtos: s.produtos.some((x) => x.id === p.id) ? s.produtos.map((x) => (x.id === p.id ? p : x)) : [...s.produtos, p],
+          })),
+        removerProduto: (id) => set((s) => ({ produtos: s.produtos.filter((p) => p.id !== id) })),
+        importar: (cats, prods, modo) =>
+          set((s) => {
+            if (modo === "substituir") return { categorias: cats, produtos: prods };
+            // somar: categoria com mesmo nome é reaproveitada
+            const categorias = [...s.categorias];
+            const mapa = new Map<string, string>();
+            for (const c of cats) {
+              const igual = categorias.find((x) => x.nome.toLowerCase() === c.nome.toLowerCase());
+              if (igual) mapa.set(c.id, igual.id);
+              else { categorias.push(c); mapa.set(c.id, c.id); }
+            }
+            return { categorias, produtos: [...s.produtos, ...prods.map((p) => ({ ...p, categoriaId: mapa.get(p.categoriaId) ?? p.categoriaId }))] };
+          }),
+        salvarCategoria: (c) =>
+          set((s) => ({
+            categorias: s.categorias.some((x) => x.id === c.id) ? s.categorias.map((x) => (x.id === c.id ? c : x)) : [...s.categorias, c],
+          })),
+        removerCategoria: (id) =>
+          set((s) => ({ categorias: s.categorias.filter((c) => c.id !== id), produtos: s.produtos.filter((p) => p.categoriaId !== id) })),
+        restaurarDemo: async () => {
+          await api("/api/painel/restaurar", "POST").catch(avisar);
+          await carregarPainel();
+        },
 
-      fazerPedido: (d, itens, grupo, codigo) => {
-        const s = get();
-        const subtotal = somaItens(itens);
-        const taxa = d.tipo === "entrega" ? s.loja.taxaEntrega : 0;
-        const agora = Date.now();
-        const pedido: Pedido = {
-          id: novoId(),
-          numero: s.ultimoNumero + 1,
-          criadoEm: agora,
-          ...d,
-          itens,
-          subtotal,
-          taxa,
-          total: subtotal + taxa,
-          status: "novo",
-          historico: [{ status: "novo", em: agora }],
-          grupo,
-        };
-        set((st) => ({
-          pedidos: [pedido, ...st.pedidos],
-          ultimoNumero: pedido.numero,
-          carrinho: codigo ? st.carrinho : [],
-          cliente: { nome: d.cliente, telefone: d.telefone, endereco: d.endereco ?? st.cliente.endereco },
-          grupos: codigo && st.grupos[codigo]
-            ? { ...st.grupos, [codigo]: { ...st.grupos[codigo], status: "enviado", pedidoId: pedido.id } }
-            : st.grupos,
-        }));
-        return pedido;
-      },
-      mudarStatus: (id, status) =>
-        set((s) => ({
-          pedidos: s.pedidos.map((p) =>
-            p.id === id ? { ...p, status, historico: [...p.historico, { status, em: Date.now() }] } : p,
-          ),
-        })),
-
-      salvarLoja: (l) => set((s) => ({ loja: { ...s.loja, ...l } })),
-      salvarProduto: (p) =>
-        set((s) => ({
-          produtos: s.produtos.some((x) => x.id === p.id) ? s.produtos.map((x) => (x.id === p.id ? p : x)) : [...s.produtos, p],
-        })),
-      removerProduto: (id) => set((s) => ({ produtos: s.produtos.filter((p) => p.id !== id) })),
-      importar: (cats, prods, modo) =>
-        set((s) => {
-          if (modo === "substituir") return { categorias: cats, produtos: prods };
-          // somar: categoria com mesmo nome é reaproveitada
-          const categorias = [...s.categorias];
-          const mapa = new Map<string, string>();
-          for (const c of cats) {
-            const igual = categorias.find((x) => x.nome.toLowerCase() === c.nome.toLowerCase());
-            if (igual) mapa.set(c.id, igual.id);
-            else { categorias.push(c); mapa.set(c.id, c.id); }
-          }
-          return { categorias, produtos: [...s.produtos, ...prods.map((p) => ({ ...p, categoriaId: mapa.get(p.categoriaId) ?? p.categoriaId }))] };
-        }),
-      salvarCategoria: (c) =>
-        set((s) => ({
-          categorias: s.categorias.some((x) => x.id === c.id) ? s.categorias.map((x) => (x.id === c.id ? c : x)) : [...s.categorias, c],
-        })),
-      removerCategoria: (id) =>
-        set((s) => ({ categorias: s.categorias.filter((c) => c.id !== id), produtos: s.produtos.filter((p) => p.categoriaId !== id) })),
-      restaurarDemo: () => set(inicial()),
-
-      definirDestino: (id, p) => set((s) => ({ pedidos: s.pedidos.map((x) => (x.id === id ? { ...x, destino: p } : x)) })),
-      atribuirEntregador: (id, eid) =>
-        set((s) => {
-          const loja = s.loja.local;
-          return {
+        definirDestino: (id, p) => {
+          set((s) => ({ pedidos: s.pedidos.map((x) => (x.id === id ? { ...x, destino: p } : x)) }));
+          mudarPedido(id, { destino: p });
+        },
+        atribuirEntregador: (id, eid) => {
+          set((s) => ({
             pedidos: s.pedidos.map((x) =>
               x.id === id ? { ...x, entregadorId: eid, status: "a_caminho" as const, historico: [...x.historico, { status: "a_caminho" as const, em: Date.now() }] } : x,
             ),
-            // o entregador começa na loja
-            entregadores: s.entregadores.map((e) => (e.id === eid ? { ...e, posicao: { ...loja, em: Date.now(), origem: e.posicao?.origem ?? "simulado" } } : e)),
-          };
-        }),
-      salvarEntregador: (e) =>
-        set((s) => ({ entregadores: s.entregadores.some((x) => x.id === e.id) ? s.entregadores.map((x) => (x.id === e.id ? e : x)) : [...s.entregadores, e] })),
-      removerEntregador: (id) => set((s) => ({ entregadores: s.entregadores.filter((e) => e.id !== id) })),
-      moverEntregador: (id, p, origem) =>
-        set((s) => ({ entregadores: s.entregadores.map((e) => (e.id === id ? { ...e, posicao: { ...p, em: Date.now(), origem } } : e)) })),
+          }));
+          mudarPedido(id, { entregadorId: eid });
+          // o entregador começa na loja
+          const e = get().entregadores.find((x) => x.id === eid);
+          get().moverEntregador(eid, get().loja.local, e?.posicao?.origem ?? "simulado");
+        },
+        salvarEntregador: (e) =>
+          set((s) => ({ entregadores: s.entregadores.some((x) => x.id === e.id) ? s.entregadores.map((x) => (x.id === e.id ? e : x)) : [...s.entregadores, e] })),
+        removerEntregador: (id) => set((s) => ({ entregadores: s.entregadores.filter((e) => e.id !== id) })),
+        moverEntregador: (id, p, origem) => {
+          set((s) => ({ entregadores: s.entregadores.map((e) => (e.id === id ? { ...e, posicao: { ...p, em: Date.now(), origem } } : e)) }));
+          api(`/api/entregadores/${id}`, "POST", { lat: p.lat, lng: p.lng, origem }).catch(() => {});
+        },
 
-      salvarIntegracoes: (k, v) => set((s) => ({ integracoes: { ...s.integracoes, [k]: { ...s.integracoes[k], ...v } } })),
-      mudarAssinatura: (a) => set((s) => ({ assinatura: { ...s.assinatura, ...a } })),
-      registrar: (origem, texto, ok = true) =>
-        set((s) => ({ logIntegracoes: [{ id: novoId(), em: Date.now(), origem, texto, ok }, ...s.logIntegracoes].slice(0, 60) })),
-    }),
+        salvarIntegracoes: (k, v) => set((s) => ({ integracoes: { ...s.integracoes, [k]: { ...s.integracoes[k], ...v } } })),
+        mudarAssinatura: (a) => set((s) => ({ assinatura: { ...s.assinatura, ...a } })),
+        registrar: (origem, texto, ok = true) => {
+          set((s) => ({ logIntegracoes: [{ id: novoId(), em: Date.now(), origem, texto, ok }, ...s.logIntegracoes].slice(0, 60) }));
+          api("/api/painel/log", "POST", { origem, texto, ok }).catch(() => {});
+        },
+      };
+    },
     {
       name: CHAVE,
-      // dados salvos de versões antigas ganham os campos novos
-      merge: (salvo, atual) => {
-        const s = (salvo ?? {}) as Partial<Estado>;
-        return {
-          ...atual, ...s,
-          entregadores: s.entregadores ?? ENTREGADORES_DEMO,
-          integracoes: { ...INTEGRACOES_INICIAIS, ...s.integracoes, ifood: { ...INTEGRACOES_INICIAIS.ifood, ...s.integracoes?.ifood }, webhook: { ...INTEGRACOES_INICIAIS.webhook, ...s.integracoes?.webhook } },
-          logIntegracoes: s.logIntegracoes ?? [],
-          // o teste grátis do Pro saiu: quem estava testando volta para o Grátis
-          assinatura: s.assinatura ? { plano: s.assinatura.plano, ciclo: s.assinatura.ciclo, desde: s.assinatura.desde } : assinaturaInicial(),
-          loja: { ...LOJA_DEMO, ...s.loja, tema: { ...LOJA_DEMO.tema, ...s.loja?.tema }, recursos: { ...LOJA_DEMO.recursos, ...s.loja?.recursos } } };
-      },
+      // no navegador só a sacola e os dados de quem pede; o resto vem do servidor
+      partialize: (s) => ({ carrinho: s.carrinho, cliente: s.cliente }),
     },
   ),
 );
 
-// Sincroniza abas do mesmo navegador
+// Sincroniza a sacola entre abas do mesmo navegador
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (e.key === CHAVE) useLoja.persist.rehydrate();
   });
+}
+
+// ------------------------------------------------------------------ painel <-> servidor
+
+type DocPainel = Pick<Estado, "loja" | "categorias" | "produtos" | "entregadores" | "integracoes" | "assinatura">;
+type Vivo = { pedidos: Pedido[]; posicoes: Record<string, Entregador["posicao"]>; logIntegracoes: LogIntegracao[] };
+
+/** true enquanto o estado está sendo trocado pelo que veio do servidor (isso não volta para o servidor). */
+let doServidor = false;
+const doServidorSet = (parte: Partial<Estado>) => {
+  doServidor = true;
+  useLoja.setState(parte);
+  doServidor = false;
+};
+
+export async function carregarPainel() {
+  const d = await api<DocPainel & Pick<Vivo, "pedidos" | "logIntegracoes">>("/api/painel");
+  doServidorSet({ ...d, semSalvar: null });
+}
+
+/** O que o painel guarda: a posição do entregador fica de fora (o GPS dele grava separado). */
+const docDe = (s: Estado): DocPainel => ({
+  loja: s.loja, categorias: s.categorias, produtos: s.produtos, integracoes: s.integracoes, assinatura: s.assinatura,
+  entregadores: s.entregadores.map(({ posicao: _, ...e }) => e),
+});
+const mudouDoc = (a: Estado, b: Estado) =>
+  a.loja !== b.loja || a.categorias !== b.categorias || a.produtos !== b.produtos || a.integracoes !== b.integracoes || a.assinatura !== b.assinatura ||
+  JSON.stringify(docDe(a).entregadores) !== JSON.stringify(docDe(b).entregadores);
+
+/**
+ * Liga o painel ao servidor: carrega, salva as mudanças (com um pequeno atraso para juntar várias)
+ * e busca pedidos, GPS e registros a cada 4 segundos. Devolve a função que desliga.
+ */
+export function ligarPainel(pronto: () => void, falhou: (e: Error) => void) {
+  let ativo = true;
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  let carregado = false;
+
+  // fechando a página: keepalive deixa a gravação terminar (o navegador só aceita até 64 KB)
+  const salvar = (fechando = false) => {
+    const doc = docDe(useLoja.getState());
+    return api("/api/painel", "PUT", doc, { keepalive: fechando && JSON.stringify(doc).length < 60_000 })
+      .then(() => useLoja.getState().semSalvar && useLoja.setState({ semSalvar: null }))
+      .catch(avisar);
+  };
+
+  const parar = useLoja.subscribe((s, antes) => {
+    if (!carregado || doServidor || !mudouDoc(s, antes)) return;
+    clearTimeout(espera);
+    espera = setTimeout(() => { espera = undefined; salvar(); }, 500);
+  });
+  // fechou ou recarregou a página com mudança esperando: manda já
+  const aoSair = () => { if (espera) { clearTimeout(espera); espera = undefined; salvar(true); } };
+  window.addEventListener("pagehide", aoSair);
+  // loja com fotos passa de 64 KB: aí o navegador pergunta antes de sair com mudança por gravar
+  const segurar = (e: BeforeUnloadEvent) => { if (espera) e.preventDefault(); };
+  window.addEventListener("beforeunload", segurar);
+
+  const buscar = () =>
+    api<Vivo>("/api/painel?so=vivo")
+      .then((v) => {
+        if (!ativo) return;
+        const { entregadores } = useLoja.getState();
+        doServidorSet({
+          pedidos: v.pedidos,
+          logIntegracoes: v.logIntegracoes,
+          entregadores: entregadores.map((e) => (v.posicoes[e.id] ? { ...e, posicao: v.posicoes[e.id] } : e)),
+        });
+      })
+      .catch(() => {});
+
+  carregarPainel()
+    .then(() => { carregado = true; if (ativo) pronto(); })
+    .catch((e) => ativo && falhou(e));
+  const t = setInterval(() => carregado && buscar(), 4000);
+
+  return () => {
+    ativo = false;
+    parar();
+    clearInterval(t);
+    window.removeEventListener("pagehide", aoSair);
+    window.removeEventListener("beforeunload", segurar);
+    aoSair();
+  };
+}
+
+// ------------------------------------------------------------------ cardápio público
+
+/** Carrega o cardápio público da loja. */
+export async function abrirLoja(slug: string) {
+  const d = await api<Pick<Estado, "loja" | "categorias" | "produtos" | "assinatura">>(`/api/lojas/${encodeURIComponent(slug)}`);
+  useLoja.setState(d);
+}
+
+/** Enquanto a pessoa está num pedido em grupo, busca o grupo de novo a cada 2 segundos. */
+export function useGrupoAoVivo(codigo: string | undefined) {
+  useEffect(() => {
+    if (!codigo) return;
+    let vivo = true;
+    const buscar = () =>
+      api<GrupoPedido>(`/api/grupos/${codigo}`)
+        .then((g) => vivo && useLoja.setState((s) => ({ grupos: { ...s.grupos, [codigo]: g } })))
+        .catch(() => {});
+    buscar();
+    const t = setInterval(buscar, 2000);
+    return () => { vivo = false; clearInterval(t); };
+  }, [codigo]);
 }
 
 /** Evita diferença entre o HTML do servidor e o estado salvo no navegador. */

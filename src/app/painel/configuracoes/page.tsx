@@ -141,16 +141,22 @@ function Conta() {
   const [email, setEmail] = useState(sessao.email ?? "");
   const [telefone, setTelefone] = useState(mascaraTelefone(sessao.telefone));
   const [salvo, setSalvo] = useState(false);
+  const [falhou, setFalhou] = useState("");
 
   const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const telValido = !telefone || soNumeros(telefone).length >= 10;
   const mudou = nome.trim() !== nomeSalvo || email.trim().toLowerCase() !== sessao.email || soNumeros(telefone) !== sessao.telefone;
   const pode = mudou && emailValido && telValido && !!nome.trim();
 
-  const salvar = (e: React.FormEvent) => {
+  const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pode) return;
-    sessao.atualizar({ nome: nome.trim(), email: email.trim().toLowerCase(), telefone: soNumeros(telefone) });
+    setFalhou("");
+    try {
+      await sessao.atualizar({ nome: nome.trim(), email: email.trim().toLowerCase(), telefone: soNumeros(telefone) });
+    } catch (e) {
+      return setFalhou(e instanceof Error ? e.message : "Não deu para salvar.");
+    }
     setSalvo(true);
     setTimeout(() => setSalvo(false), 2500);
   };
@@ -188,6 +194,7 @@ function Conta() {
           <div className="flex items-center gap-3">
             <button disabled={!pode} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">Salvar dados</button>
             {salvo && <span role="status" className="flex items-center gap-1.5 text-sm font-semibold text-green-700"><Check className="size-4" /> Salvo</span>}
+            {falhou && <span role="alert" className="text-sm font-semibold text-red-600">{falhou}</span>}
           </div>
         </form>
       </Bloco>
@@ -196,7 +203,7 @@ function Conta() {
 
       <Bloco titulo="Sessão" texto="Sair deste navegador. Para voltar, entre de novo com o seu e-mail." icone={LogOut}>
         <button
-          onClick={() => { sessao.sair(); router.replace("/entrar?saiu=1"); }}
+          onClick={async () => { await sessao.sair(); router.replace("/entrar?saiu=1"); }}
           className="flex items-center gap-2 rounded-2xl border border-linha px-5 py-3 font-bold text-red-600 hover:bg-red-50"
         >
           <LogOut className="size-4" /> Sair da conta
@@ -240,12 +247,13 @@ function CampoSenha({ rotulo, valor, mudar, auto }: { rotulo: string; valor: str
 }
 
 function Senha() {
-  const { senhaTrocadaEm, atualizar } = useSessao();
+  const { senhaTrocadaEm, trocarSenha } = useSessao();
   const [aberto, setAberto] = useState(false);
   const [atual, setAtual] = useState("");
   const [nova, setNova] = useState("");
   const [repetir, setRepetir] = useState("");
   const [ok, setOk] = useState(false);
+  const [falhou, setFalhou] = useState("");
 
   const nivel = forcaSenha(nova);
   const erro =
@@ -255,10 +263,15 @@ function Senha() {
     nova !== repetir ? "As senhas novas não são iguais." : "";
   const limpar = () => { setAtual(""); setNova(""); setRepetir(""); };
 
-  const trocar = (e: React.FormEvent) => {
+  const trocar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (erro) return;
-    atualizar({ senhaTrocadaEm: Date.now() });
+    setFalhou("");
+    try {
+      await trocarSenha(atual, nova);
+    } catch (e) {
+      return setFalhou(e instanceof Error ? e.message : "Não deu para trocar a senha.");
+    }
     limpar();
     setAberto(false);
     setOk(true);
@@ -296,11 +309,11 @@ function Senha() {
             <CampoSenha rotulo="Repita a nova senha" valor={repetir} mudar={setRepetir} auto="new-password" />
           </div>
           {(atual || nova || repetir) && erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
+          {falhou && <p role="alert" className="text-sm font-semibold text-red-600">{falhou}</p>}
           <div className="flex gap-3">
             <button disabled={!!erro} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">Salvar nova senha</button>
             <button type="button" onClick={() => { setAberto(false); limpar(); }} className="rounded-2xl px-5 py-3 font-semibold text-suave">Cancelar</button>
           </div>
-          <p className="text-xs text-suave">Protótipo: a senha ainda não é conferida nem guardada. Isso passa a valer com o login de verdade.</p>
         </form>
       )}
     </Bloco>

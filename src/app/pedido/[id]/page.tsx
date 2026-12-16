@@ -10,8 +10,8 @@ import { dividir } from "@/components/cardapio/Sacola";
 import { TemaLoja } from "@/components/TemaLoja";
 import { Avatar } from "@/components/ui";
 import { ROTULO_PAGAMENTO, ROTULO_TIPO, brl, descreverEscolhas, hora } from "@/lib/formato";
-import { useLoja, useMontado } from "@/lib/store";
-import type { Pedido, StatusPedido } from "@/lib/tipos";
+import { useAoVivo } from "@/lib/api";
+import type { Entregador, Loja, Pedido, StatusPedido } from "@/lib/tipos";
 
 type Etapa = { s: StatusPedido; t: string; icone: React.ElementType };
 const etapasDe = (p: Pedido): Etapa[] =>
@@ -32,15 +32,14 @@ const etapasDe = (p: Pedido): Etapa[] =>
 
 export default function Pagina({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const montado = useMontado();
-  const { pedidos, loja, entregadores } = useLoja();
-  if (!montado) return null;
-  const p = pedidos.find((x) => x.id === id);
-  if (!p) return <p className="p-10 text-center">Pedido não encontrado.</p>;
+  const { dados, erro } = useAoVivo<{ pedido: Pedido; loja: Loja; entregador?: Entregador }>(`/api/pedidos/${id}`, 3000);
+  if (erro) return <p className="p-10 text-center">{erro.status === 404 ? "Pedido não encontrado." : erro.message}</p>;
+  if (!dados) return null;
+  const { pedido: p, loja } = dados;
 
   const ETAPAS = etapasDe(p);
   const atual = ETAPAS.findIndex((e) => e.s === p.status);
-  const moto = p.status === "a_caminho" ? entregadores.find((e) => e.id === p.entregadorId) : undefined;
+  const moto = dados.entregador;
   const km = moto?.posicao && p.destino ? distanciaKm(moto.posicao, p.destino) : null;
   const quando = (s: StatusPedido) => p.historico.find((h) => h.status === s)?.em;
 

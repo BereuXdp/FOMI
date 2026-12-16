@@ -11,7 +11,7 @@ import { MARCA } from "@/lib/marca";
 import { usePlano, usePodePedir } from "@/components/plano";
 import { Avatar, Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
 import { ROTULO_TAG, brl, somaItens } from "@/lib/formato";
-import { useEu, useLoja, useMontado } from "@/lib/store";
+import { abrirLoja, useEu, useGrupoAoVivo, useLoja } from "@/lib/store";
 import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
 import { Assistente } from "./Assistente";
@@ -21,15 +21,17 @@ import { Reels, useFavoritos } from "./Reels";
 import { Sacola } from "./Sacola";
 
 export function Cardapio({ slug }: { slug: string }) {
-  const montado = useMontado();
-  const loja = useLoja((s) => s.loja);
-  if (!montado) return <div className="min-h-dvh" />;
-  if (slug !== loja.slug)
+  const [estado, setEstado] = useState<"carregando" | "ok" | "faltou">("carregando");
+  useEffect(() => {
+    abrirLoja(slug).then(() => setEstado("ok"), () => setEstado("faltou"));
+  }, [slug]);
+  if (estado === "carregando") return <div className="min-h-dvh" />;
+  if (estado === "faltou")
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div>
           <p className="text-lg font-bold">Cardápio não encontrado</p>
-          <Link href={`/loja/${loja.slug}`} className="text-cor font-semibold">Ver {loja.nome}</Link>
+          <Link href="/" className="text-cor font-semibold">Ir para o início</Link>
         </div>
       </div>
     );
@@ -49,6 +51,7 @@ function Tela() {
   const { confirmar, dialogo } = useDialogo();
   const { pro } = usePlano();
   const { eu, definir, carregado } = useEu();
+  useGrupoAoVivo(codigo);
   const grupo = codigo ? grupos[codigo] : undefined;
   const noGrupo = !!(grupo && eu && grupo.participantes.some((p) => p.id === eu.id));
 
