@@ -2,7 +2,7 @@
 
 import {
   Armchair, BarChart3, Bike, ChevronLeft, ClipboardList, Crown, ExternalLink, FileUp, Loader2, Lock, LogOut,
-  Moon, Palette, Plug, QrCode, Search, Settings, Sun, UtensilsCrossed, type LucideIcon,
+  Moon, Palette, Plug, QrCode, Search, Settings, ShieldCheck, Sun, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
 import { usePlano } from "@/components/plano";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +12,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MARCA } from "@/lib/marca";
 import { FomiNome, FomiSelo } from "@/components/Logo";
+import { TrocarCardapio } from "@/components/Cardapios";
+import { ConfirmarWhatsapp } from "@/components/ConfirmarWhatsapp";
 import { abertaAgora } from "@/lib/horario";
 import { ligarPainel, useLoja, useMontado } from "@/lib/store";
 import { FUNDOS, textoSobre, usePainelEscuro, usePreferencias } from "@/lib/preferencias";
@@ -47,7 +49,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const caminho = usePathname();
   const montado = useMontado();
   const router = useRouter();
-  const { email, nome: nomeConta, sair, carregado, carregar } = useSessao();
+  const { email, nome: nomeConta, sair, carregado, carregar, whatsappOk, admin } = useSessao();
   useEffect(() => { if (!carregado) carregar(); }, [carregado, carregar]);
   // painel só para quem entrou
   useEffect(() => {
@@ -59,7 +61,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   };
 
   // dados da loja vêm do servidor; mudanças voltam para ele sozinhas
-  const logado = !!email;
+  const logado = !!email && whatsappOk;
   const [pronto, setPronto] = useState(false);
   const [falha, setFalha] = useState("");
   useEffect(() => {
@@ -155,6 +157,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     </button>
   );
 
+  // sem o WhatsApp confirmado, o servidor não abre a loja: primeiro o código
+  if (carregado && email && !whatsappOk) return <ConfirmarWhatsapp sair={deslogar} />;
+
   return (
     <div className={`visual-marca min-h-dvh md:flex ${painelEscuro ? "painel-escuro" : ""}`} style={varsPainel}>
       {/* ---------- Menu lateral (computador) ---------- */}
@@ -175,6 +180,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <ChevronLeft className={`size-4 transition-transform duration-200 ${recolhido ? "rotate-180" : ""}`} />
           </button>
         </div>
+
+        {!recolhido && montado && pronto && <TrocarCardapio escuro={escuro} className="mt-5" />}
 
         {/* Busca */}
         {recolhido ? (
@@ -244,6 +251,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Dica t="Ver meu cardápio" />
             </Link>
           )}
+          {!filtro && admin && (
+            <Link href="/admin" className={`group relative my-0.5 flex items-center gap-3 rounded-xl text-sm font-semibold ${recolhido ? "mx-auto size-11 justify-center" : "px-3 py-2.5"} ${c.hover}`}>
+              <ShieldCheck className="size-[19px] shrink-0" strokeWidth={1.9} />
+              {!recolhido && "Admin"}
+              <Dica t="Admin" />
+            </Link>
+          )}
         </nav>
 
         {montado && (
@@ -309,6 +323,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       <main className="min-w-0 flex-1 p-4 md:p-8">
         {/* no celular o botão de abrir/fechar fica no topo da página */}
+        {montado && pronto && <TrocarCardapio className="mb-3 md:hidden" />}
         {montado && email && (
           <div className="mb-4 flex gap-2 md:hidden">
             {Alternar({ className: "flex-1" })}

@@ -335,6 +335,9 @@ const mudouDoc = (a: Estado, b: Estado) =>
  * Liga o painel ao servidor: carrega, salva as mudanças (com um pequeno atraso para juntar várias)
  * e busca pedidos, GPS e registros a cada 4 segundos. Devolve a função que desliga.
  */
+/** Grava agora a mudança que estava esperando (antes de trocar de cardápio). */
+export let salvarJa: () => Promise<unknown> = async () => {};
+
 export function ligarPainel(pronto: () => void, falhou: (e: Error) => void) {
   let ativo = true;
   let espera: ReturnType<typeof setTimeout> | undefined;
@@ -354,6 +357,7 @@ export function ligarPainel(pronto: () => void, falhou: (e: Error) => void) {
     espera = setTimeout(() => { espera = undefined; salvar(); }, 500);
   });
   // fechou ou recarregou a página com mudança esperando: manda já
+  salvarJa = async () => { if (espera) { clearTimeout(espera); espera = undefined; await salvar(); } };
   const aoSair = () => { if (espera) { clearTimeout(espera); espera = undefined; salvar(true); } };
   window.addEventListener("pagehide", aoSair);
   // loja com fotos passa de 64 KB: aí o navegador pergunta antes de sair com mudança por gravar

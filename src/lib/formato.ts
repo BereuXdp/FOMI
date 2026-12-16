@@ -58,3 +58,12 @@ export const hora = (t: number) =>
   new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 export const CORES_PESSOA = ["#E8590C", "#1C7ED6", "#2F9E44", "#AE3EC9", "#F08C00", "#0CA678", "#E64980", "#5C7CFA"];
+
+/** (11) 91234-5678 enquanto digita; números de fora (com +) ficam como estão. */
+export function fone(v: string) {
+  if (v.trim().startsWith("+")) return v;
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+}

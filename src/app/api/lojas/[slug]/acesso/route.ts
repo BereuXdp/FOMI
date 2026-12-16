@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
-import { donoAtual } from "@/lib/servidor";
+import { usuarioAtual } from "@/lib/servidor";
 
 const HOJE = "(now() at time zone 'America/Sao_Paulo')::date";
 
@@ -13,12 +13,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const { visitante, mesa, produto } = await req.json().catch(() => ({}));
   if (typeof visitante !== "string" || !/^[a-z0-9]{6,40}$/.test(visitante)) return NextResponse.json({ ok: false }, { status: 400 });
-  const [l] = await q<{ id: number; tem: boolean }>(
-    "select id, dados->'produtos' @> jsonb_build_array(jsonb_build_object('id', $2::text)) as tem from lojas where slug = $1",
+  const [l] = await q<{ id: number; usuario_id: number; tem: boolean }>(
+    "select id, usuario_id, dados->'produtos' @> jsonb_build_array(jsonb_build_object('id', $2::text)) as tem from lojas where slug = $1",
     [slug, typeof produto === "string" ? produto.slice(0, 60) : ""],
   );
   if (!l) return NextResponse.json({ ok: false }, { status: 404 });
-  if ((await donoAtual())?.loja.id === l.id) return NextResponse.json({ ok: true, contou: false });
+  if ((await usuarioAtual())?.id === l.usuario_id) return NextResponse.json({ ok: true, contou: false });
 
   if (produto !== undefined) {
     if (!l.tem) return NextResponse.json({ ok: false }, { status: 400 });

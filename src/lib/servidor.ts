@@ -58,29 +58,45 @@ export async function fecharSessao() {
   c.delete(COOKIE);
 }
 
-export type Usuario = { id: number; email: string; nome: string; telefone: string; senha_trocada_em: string | null; senha: string };
+export type Usuario = {
+  id: number; email: string; nome: string; telefone: string; senha_trocada_em: string | null; senha: string;
+  whatsapp: string; whatsapp_ok: boolean; pro_ate: Date | null; criado_em: Date;
+  /** cardápio aberto nesta sessão (null = o primeiro) */
+  loja_ativa: number | null;
+};
+
+/** Quem vê /admin: e-mails separados por vírgula na variável ADMIN_EMAILS. */
+export const ehAdmin = (u: Pick<Usuario, "email">) =>
+  (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes(u.email.toLowerCase());
 
 export async function usuarioAtual(): Promise<Usuario | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const [u] = await q<Usuario>(
-    `select u.* from sessoes s join usuarios u on u.id = s.usuario_id
+    `select u.*, s.loja_id as loja_ativa from sessoes s join usuarios u on u.id = s.usuario_id
      where s.token = $1 and s.criado_em > now() - interval '${DIAS} days'`,
     [token],
   );
   return u ?? null;
 }
 
-/** Dono logado e a loja dele; null = não entrou. */
+/** Dono logado (com WhatsApp confirmado) e o cardápio aberto na sessão; null = não entrou. */
 export async function donoAtual() {
   const u = await usuarioAtual();
-  if (!u) return null;
-  const [l] = await q<LinhaLoja>("select * from lojas where usuario_id = $1", [u.id]);
+  if (!u?.whatsapp_ok) return null;
+  const [l] = await q<LinhaLoja>("select * from lojas where usuario_id = $1 order by (id = $2) desc, id limit 1", [u.id, u.loja_ativa ?? 0]);
   return l ? { usuario: u, loja: l } : null;
 }
 
-export const contaPublica = (u: Usuario) => ({
+/** Abre outro cardápio da conta nesta sessão (quem chama confere se é do dono). */
+export async function trocarLojaAtiva(lojaId: number) {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (token) await q("update sessoes set loja_id = $1 where token = $2", [lojaId, token]);
+}
+
+export const contaPublica = (u: Omit<Usuario, "loja_ativa">) => ({
   email: u.email, nome: u.nome, telefone: u.telefone, senhaTrocadaEm: u.senha_trocada_em ? Number(u.senha_trocada_em) : undefined,
+  whatsapp: u.whatsapp, whatsappOk: u.whatsapp_ok, admin: ehAdmin(u),
 });
 
 // ------------------------------------------------------------------ lojas
@@ -105,10 +121,10 @@ const slugDe = (texto: string) =>
   texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "loja";
 
 /** Loja de quem acabou de criar a conta: vazia, com o nome e o resto para preencher. */
-export function docVazio(slug: string): Doc {
+export function docVazio(slug: string, nome = "Minha loja"): Doc {
   return {
     loja: {
-      ...LOJA_DEMO, slug, nome: "Minha loja", descricao: "", logoEmoji: "🍽️", capa: "", whatsapp: "", endereco: "", horario: "",
+      ...LOJA_DEMO, slug, nome, descricao: "", logoEmoji: "🍽️", capa: "", whatsapp: "", endereco: "", horario: "",
       tempoEntrega: "", taxaEntrega: 0, pedidoMinimo: 0, mesas: 0, etiquetas: [],
     },
     categorias: [],
@@ -119,10 +135,10 @@ export function docVazio(slug: string): Doc {
   };
 }
 
-export async function criarConta(c: PoolClient, email: string, senha: string, nome: string, slug?: string, plano?: Assinatura["plano"]) {
+export async function criarConta(c: PoolClient, email: string, senha: string, nome: string, slug?: string, plano?: Assinatura["plano"], whatsapp = "") {
   const { rows: [u] } = await c.query<{ id: number }>(
-    "insert into usuarios (email, senha, nome) values ($1, $2, $3) returning id",
-    [email, await hashSenha(senha), nome],
+    "insert into usuarios (email, senha, nome, whatsapp, whatsapp_ok) values ($1, $2, $3, $4, $5) returning id",
+    [email, await hashSenha(senha), nome, whatsapp, email === EMAIL_TESTE],
   );
   const s = slug ?? `${slugDe(nome)}-${randomBytes(3).toString("hex")}`;
   await c.query("insert into lojas (usuario_id, slug, dados) values ($1, $2, $3)", [u.id, s, slug === LOJA_DEMO.slug ? docDemo(s, plano) : docVazio(s)]);
@@ -130,6 +146,25 @@ export async function criarConta(c: PoolClient, email: string, senha: string, no
 }
 
 export const EMAIL_TESTE = "teste@cardapio.test";
+export const MAX_CARDAPIOS = 10;
+
+/** Mais um cardápio na conta (filial, evento…). `base` copia cardápio e aparência de outro. */
+export async function novaLoja(usuarioId: number, nome: string, base?: Doc) {
+  const slug = `${slugDe(nome)}-${randomBytes(3).toString("hex")}`;
+  const vazio = docVazio(slug, nome);
+  const [u] = await q<{ pro_ate: Date | null }>("select pro_ate from usuarios where id = $1", [usuarioId]);
+  const doc: Doc = {
+    ...vazio,
+    ...(base && {
+      loja: { ...base.loja, slug, nome, aberta: true },
+      categorias: base.categorias,
+      produtos: base.produtos,
+    }),
+    assinatura: { ...vazio.assinatura, ...(u?.pro_ate && { proAte: u.pro_ate.getTime() }) },
+  };
+  const [l] = await q<{ id: number }>("insert into lojas (usuario_id, slug, dados) values ($1, $2, $3) returning id", [usuarioId, slug, doc]);
+  return l.id;
+}
 
 /** Conta de teste com o cardápio de exemplo (é a loja que aparece no site). Cria se faltar. */
 export async function garantirDemo() {
@@ -145,7 +180,8 @@ export async function garantirDemo() {
 }
 
 /** Plano que vale agora (com o Pro fechado, todo mundo é Grátis). */
-export const planoDe = (d: Doc): Assinatura["plano"] => (PRO_ABERTO ? d.assinatura.plano : "gratis");
+export const planoDe = (d: Doc): Assinatura["plano"] =>
+  (d.assinatura.proAte ?? 0) > Date.now() || (PRO_ABERTO && d.assinatura.plano === "pro") ? "pro" : "gratis";
 export const comPlano = (d: Doc): Doc => ({ ...d, assinatura: { ...d.assinatura, plano: planoDe(d) } });
 
 /** O que o cliente pode ver da loja (sem integrações, chaves e telefones dos entregadores). */

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { MARCA } from "@/lib/marca";
 import { FomiLogo } from "@/components/Logo";
+import { fone } from "@/lib/formato";
 import { useSessao } from "@/lib/sessao";
 
 export default function Pagina() {
@@ -23,6 +24,7 @@ function Entrar() {
   const [modo, setModo] = useState<"entrar" | "criar">(params.get("modo") === "criar" ? "criar" : "entrar");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const saiu = params.get("saiu") === "1";
@@ -31,7 +33,7 @@ function Entrar() {
     setEnviando(true);
     setErro("");
     try {
-      const { plano } = await entrar(m, email, senha);
+      const { plano } = await entrar(m, email, senha, m === "criar" ? whatsapp : undefined);
       const volta = params.get("volta");
       router.replace(volta?.startsWith("/painel") ? volta : plano === "pro" ? "/painel" : "/painel/cardapio");
     } catch (e) {
@@ -44,6 +46,7 @@ function Entrar() {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErro("Digite um e-mail válido.");
     if (senha.length < 6) return setErro("A senha precisa ter pelo menos 6 caracteres.");
+    if (modo === "criar" && whatsapp.replace(/\D/g, "").length < 10) return setErro("Digite o seu WhatsApp com DDD.");
     ir(modo);
   };
 
@@ -78,6 +81,13 @@ function Entrar() {
               <span className="mb-1.5 block text-sm font-semibold">Senha</span>
               <input type="password" autoComplete={modo === "entrar" ? "current-password" : "new-password"} value={senha} onChange={(e) => setSenha(e.target.value)} className={campo} placeholder="Pelo menos 6 caracteres" />
             </label>
+            {modo === "criar" && (
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold">WhatsApp</span>
+                <input type="tel" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(fone(e.target.value))} className={campo} placeholder="(11) 91234-5678" />
+                <span className="mt-1.5 block text-xs text-suave">Mandamos um código para confirmar que é você.</span>
+              </label>
+            )}
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
             <button disabled={enviando} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5B35] py-4 font-bold text-[#1c1a16] disabled:opacity-60">
               {modo === "entrar" ? "Entrar" : "Criar meu cardápio"} <ArrowRight className="size-4" />
@@ -104,3 +114,4 @@ function Entrar() {
     </div>
   );
 }
+

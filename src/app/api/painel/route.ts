@@ -32,6 +32,8 @@ export async function PUT(req: Request) {
   try { b = JSON.parse(bruto); } catch { return erro("Dados inválidos."); }
   if (!objeto(b?.loja) || !lista(b.categorias) || !lista(b.produtos) || !lista(b.entregadores) || !objeto(b.integracoes) || !objeto(b.assinatura))
     return erro("Dados inválidos.");
+  // outra aba trocou o cardápio aberto: não deixa este salvar por cima do outro
+  if (b.loja.slug !== dono.loja.slug) return erro("Você abriu outro cardápio em outra aba. Recarregue esta página.", 409);
 
   const doc: Doc = {
     // o endereço do cardápio não muda por aqui

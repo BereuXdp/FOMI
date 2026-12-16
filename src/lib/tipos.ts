@@ -166,4 +166,5 @@ export type Pedido = {
   entregadorId?: string;
 };
 
-export type Assinatura = { plano: Plano; ciclo: Ciclo; desde?: number };
+/** `proAte`: Pro liberado pelo admin até essa data (ms), mesmo com o Pro fechado para venda. */
+export type Assinatura = { plano: Plano; ciclo: Ciclo; desde?: number; proAte?: number };

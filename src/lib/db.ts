@@ -79,6 +79,25 @@ create table if not exists logs (
   loja_id int not null references lojas on delete cascade,
   dados jsonb not null
 );
+-- uma conta pode ter vários cardápios (filiais, eventos); a sessão lembra qual está aberto
+alter table lojas drop constraint if exists lojas_usuario_id_key;
+create index if not exists lojas_usuario on lojas (usuario_id, id);
+alter table sessoes add column if not exists loja_id int references lojas on delete set null;
+-- WhatsApp confirmado por código (é o cadastro de leads) e Pro liberado pelo admin
+alter table usuarios add column if not exists whatsapp text not null default '';
+alter table usuarios add column if not exists whatsapp_ok boolean not null default false;
+alter table usuarios add column if not exists pro_ate timestamptz;
+alter table usuarios add column if not exists criado_em timestamptz not null default now();
+update usuarios set whatsapp_ok = true where email = 'teste@cardapio.test' and not whatsapp_ok;
+create table if not exists codigos (
+  usuario_id int primary key references usuarios on delete cascade,
+  hash text not null,
+  expira timestamptz not null,
+  tentativas int not null default 0,
+  enviado_em timestamptz not null default now(),
+  envios int not null default 1,
+  janela timestamptz not null default now()
+);
 `;
 
 const g = globalThis as unknown as { pool?: Pool; pronto?: Promise<unknown> };
