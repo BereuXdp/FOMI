@@ -1,16 +1,16 @@
 "use client";
 
-import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Link2, Loader2, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Link2, Loader2, Store, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { estiloInput, useDialogo } from "@/components/ui";
 import { brl } from "@/lib/formato";
 import { enviarImagem } from "@/lib/imagem";
 import { type LinhaImportada, casarFoto, paraProdutos } from "@/lib/importar";
-import { baixarModelo, lerArquivo, lerGoogleSheets, lerTextoColado } from "@/lib/leitores";
+import { baixarModelo, lerArquivo, lerGoogleSheets, lerIfood, lerTextoColado } from "@/lib/leitores";
 import { useLoja } from "@/lib/store";
 
-type Fonte = "arquivo" | "sheets" | "colar";
+type Fonte = "arquivo" | "ifood" | "sheets" | "colar";
 
 export default function Importar() {
   const router = useRouter();
@@ -21,6 +21,7 @@ export default function Importar() {
   const [status, setStatus] = useState<{ t: string; pct?: number } | null>(null);
   const [erro, setErro] = useState("");
   const [link, setLink] = useState("");
+  const [linkIfood, setLinkIfood] = useState("");
   const [colado, setColado] = useState("");
   const [modo, setModo] = useState<"somar" | "substituir">("somar");
   const [arrastando, setArrastando] = useState(false);
@@ -178,6 +179,7 @@ export default function Importar() {
                       onChange={(e) => m(l.id, { preco: Number(e.target.value.replace(",", ".")) || 0 })}
                     />
                     {l.precosExtras.length > 0 && <span className="block px-2 text-[11px] text-suave">+ tamanhos: {l.precosExtras.map(brl).join(" · ")}</span>}
+                    {!!l.complementos?.length && <span className="block px-2 text-[11px] text-suave" title={l.complementos.map((g) => g.nome).join(", ")}>+ {l.complementos.length} grupo(s) de complementos</span>}
                   </td>
                   <td className="p-1.5"><button onClick={() => setLinhas(linhas.filter((x) => x.id !== l.id))} aria-label="Tirar da lista" className="grid size-8 place-items-center rounded-full text-suave hover:text-red-600"><Trash2 className="size-4" /></button></td>
                 </tr>
@@ -225,6 +227,7 @@ export default function Importar() {
 
       <div className="flex flex-wrap gap-2">
         <Aba v="arquivo" icone={FileUp} t="Arquivo" />
+        <Aba v="ifood" icone={Store} t="Do iFood" />
         <Aba v="sheets" icone={Link2} t="Google Sheets" />
         <Aba v="colar" icone={ClipboardPaste} t="Colar texto" />
       </div>
@@ -261,6 +264,19 @@ export default function Importar() {
             onChange={(e) => { arquivo(e.target.files?.[0]); e.target.value = ""; }}
           />
         </>
+      )}
+
+      {fonte === "ifood" && (
+        <form className="space-y-3 rounded-3xl bg-white p-5 shadow-sm" onSubmit={(e) => { e.preventDefault(); rodar(() => lerIfood(linkIfood.trim())); }}>
+          <p className="text-sm text-suave">
+            Abra a sua loja no site do iFood, copie o endereço da página e cole aqui. Trazemos categorias, pratos, preços, descrições, fotos e complementos,
+            e você revisa tudo antes de importar.
+          </p>
+          <input className={estiloInput} value={linkIfood} onChange={(e) => setLinkIfood(e.target.value)} placeholder="https://www.ifood.com.br/delivery/cidade-uf/sua-loja/1a2b3c4d-..." />
+          <button disabled={!linkIfood.trim() || !!status} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">
+            {status ? "Lendo…" : "Copiar cardápio do iFood"}
+          </button>
+        </form>
       )}
 
       {fonte === "sheets" && (

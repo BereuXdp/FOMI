@@ -78,6 +78,8 @@ type Estado = {
   moverProduto: (id: string, categoriaId: string, antesDe?: string) => void;
   /** Sobe (-1) ou desce (+1) a categoria no cardápio. */
   moverCategoria: (id: string, passo: -1 | 1) => void;
+  /** Põe a categoria antes de outra (sem `antesDe`: no fim). */
+  moverCategoriaPara: (id: string, antesDe?: string) => void;
   salvarEtiqueta: (e: Etiqueta) => void;
   /** Apaga a etiqueta da loja e tira ela de todos os pratos. */
   removerEtiqueta: (id: string) => void;
@@ -222,14 +224,22 @@ export const useLoja = create<Estado>()(
           set((s) => ({
             categorias: s.categorias.some((x) => x.id === c.id) ? s.categorias.map((x) => (x.id === c.id ? c : x)) : [...s.categorias, c],
           })),
+        // prato que também está em outra categoria muda para ela em vez de ser apagado
         removerCategoria: (id) =>
-          set((s) => ({ categorias: s.categorias.filter((c) => c.id !== id), produtos: s.produtos.filter((p) => p.categoriaId !== id) })),
+          set((s) => ({
+            categorias: s.categorias.filter((c) => c.id !== id),
+            produtos: s.produtos.flatMap((p) => {
+              const outras = (p.outrasCategorias ?? []).filter((c) => c !== id);
+              if (p.categoriaId !== id) return [p.outrasCategorias ? { ...p, outrasCategorias: outras } : p];
+              return outras.length ? [{ ...p, categoriaId: outras[0], outrasCategorias: outras.slice(1) }] : [];
+            }),
+          })),
         moverProduto: (id, categoriaId, antesDe) =>
           set((s) => {
             const p = s.produtos.find((x) => x.id === id);
             if (!p || id === antesDe) return s;
             const resto = s.produtos.filter((x) => x.id !== id);
-            const movido = { ...p, categoriaId };
+            const movido = { ...p, categoriaId, ...(p.outrasCategorias && { outrasCategorias: p.outrasCategorias.filter((c) => c !== categoriaId) }) };
             let i = antesDe ? resto.findIndex((x) => x.id === antesDe) : -1;
             // sem "antes de": vai para o fim da categoria
             if (i < 0) i = resto.reduce((ult, x, j) => (x.categoriaId === categoriaId ? j + 1 : ult), resto.length);
@@ -243,6 +253,14 @@ export const useLoja = create<Estado>()(
             const categorias = [...s.categorias];
             [categorias[i], categorias[j]] = [categorias[j], categorias[i]];
             return { categorias };
+          }),
+        moverCategoriaPara: (id, antesDe) =>
+          set((s) => {
+            const c = s.categorias.find((x) => x.id === id);
+            if (!c || id === antesDe) return s;
+            const resto = s.categorias.filter((x) => x.id !== id);
+            const i = antesDe ? resto.findIndex((x) => x.id === antesDe) : -1;
+            return { categorias: i < 0 ? [...resto, c] : [...resto.slice(0, i), c, ...resto.slice(i)] };
           }),
         salvarEtiqueta: (e) =>
           set((s) => {

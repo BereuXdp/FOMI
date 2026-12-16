@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, ImagePlus, Monitor, Smartphone } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, ImagePlus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { PreviaCelular } from "@/components/PreviaCelular";
 import { Campo, estiloInput } from "@/components/ui";
 import { useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
@@ -59,15 +60,6 @@ export default function Personalizar() {
   };
   const descartar = () => { setLoja(inicio); setVersao((v) => v + 1); };
 
-  // a prévia é o cardápio de verdade num iframe: recebe o rascunho por mensagem
-  const previa = useRef<HTMLIFrameElement>(null);
-  const mandar = () => previa.current?.contentWindow?.postMessage({ tipo: "fomi-previa", loja }, location.origin);
-  useEffect(mandar);
-  useEffect(() => {
-    const pronta = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.tipo === "fomi-previa-pronta") mandar(); };
-    addEventListener("message", pronta);
-    return () => removeEventListener("message", pronta);
-  });
   // fechar a página com mudança por salvar: o navegador pergunta
   useEffect(() => {
     if (!editados.length) return;
@@ -76,7 +68,6 @@ export default function Personalizar() {
     return () => removeEventListener("beforeunload", segurar);
   }, [editados.length]);
 
-  const [tela, setTela] = useState<"celular" | "pc">("celular");
   const tema = (t: Partial<Tema>) => salvarLoja({ tema: { ...loja.tema, ...t } });
   const recurso = (r: keyof Recursos) => salvarLoja({ recursos: { ...loja.recursos, [r]: !loja.recursos[r] } });
   const num = (s: string) => Number(s.replace(",", ".")) || 0;
@@ -183,15 +174,8 @@ export default function Personalizar() {
         </div>
       </div>
 
-      <div className="xl:sticky xl:top-8 xl:h-[calc(100dvh-4rem)]">
-        <div className="mb-3 flex justify-center gap-2">
-          <button onClick={() => setTela("celular")} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${tela === "celular" ? "bg-tinta text-white" : "bg-white"}`}><Smartphone className="size-4" /> Celular</button>
-          <button onClick={() => setTela("pc")} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${tela === "pc" ? "bg-tinta text-white" : "bg-white"}`}><Monitor className="size-4" /> Computador</button>
-        </div>
-        <div className={`mx-auto overflow-hidden border-8 border-tinta bg-white shadow-xl ${tela === "celular" ? "h-[720px] max-h-[calc(100%-3rem)] w-[375px] rounded-[2.5rem]" : "h-[600px] w-full rounded-2xl"}`}>
-          <iframe ref={previa} src={`/loja/${loja.slug}`} title="Prévia do cardápio" className="size-full" />
-        </div>
-      </div>
+      {/* a prévia recebe o rascunho, não o que está salvo */}
+      <PreviaCelular dados={{ loja }} className="xl:sticky xl:top-8 xl:h-[calc(100dvh-4rem)]" />
     </div>
   );
 }

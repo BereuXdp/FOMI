@@ -70,11 +70,26 @@ export function Assistente({ aberto, fechar, loja, produtos, categorias, sobre, 
     return () => document.removeEventListener("keydown", esc);
   }, [aberto, fechar]);
 
-  const enviar = (t: string) => {
+  const enviar = async (t: string) => {
     const v = t.trim();
     if (!v || digitando) return;
     setTexto("");
-    setMsgs((m) => [...m, { id: ++seq, de: "eu", texto: v }]);
+    const eu: Mensagem = { id: ++seq, de: "eu", texto: v };
+    setMsgs((m) => [...m, eu]);
+    // primeiro a IA (entende "quero algo sem leite"); se ela não responder, o assistente simples daqui
+    setDigitando(true);
+    const ia = await fetch(`/api/lojas/${encodeURIComponent(loja.slug)}/assistente`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversa: [...msgs, eu].map(({ de, texto }) => ({ de, texto })) }),
+    }).then((r) => (r.ok ? r.json() : null), () => null) as { texto: string; produtos: string[]; opcoes: string[] } | null;
+    setDigitando(false);
+    if (ia) {
+      const ps = ia.produtos.map((id) => produtos.find((p) => p.id === id)).filter((p): p is Produto => !!p);
+      if (ps.length === 1) setUltimo(ps[0]);
+      setMsgs((m) => [...m, { id: ++seq, de: "loja", texto: ia.texto, produtos: ps, opcoes: ia.opcoes }]);
+      return;
+    }
     const r = responder(v, { loja, produtos, categorias }, fluxo, ultimo);
     setFluxo(r.fluxo);
     if (r.resposta.produtos?.length === 1) setUltimo(r.resposta.produtos[0]);

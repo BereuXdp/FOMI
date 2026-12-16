@@ -1,22 +1,33 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Clock, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Layers, ListOrdered, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Foto } from "@/components/Foto";
 import { Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
 import { LinkCompacto } from "@/components/LinkCardapio";
 import { PrimeirosPassos } from "@/components/PrimeirosPassos";
 import { ICONES, Icone, etiquetasDa, type NomeIcone } from "@/lib/etiquetas";
-import { brl, novoId } from "@/lib/formato";
+import { brl, naCategoria, novoId } from "@/lib/formato";
+import { PreviaCelular } from "@/components/PreviaCelular";
 import { useEnvioImagem } from "@/lib/imagem";
 import { emitir } from "@/lib/integracoes";
 import { useLoja } from "@/lib/store";
 import { DIAS_CURTOS, agoraLocal, categoriaVisivel, resumoQuando } from "@/lib/horario";
 import type { Categoria, GrupoComplemento, Produto, Quando } from "@/lib/tipos";
 
+const TIPO_CATEGORIA = "application/x-fomi-categoria";
+/** O mouse está na metade de baixo do elemento? (a categoria cai depois dele) */
+const metadeDeBaixo = (e: React.DragEvent) => { const r = e.currentTarget.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+
 export default function GerenciarCardapio() {
-  const { categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, moverProduto, moverCategoria, restaurarDemo } = useLoja();
+  const { loja, categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, moverProduto, moverCategoria, moverCategoriaPara, restaurarDemo } = useLoja();
+  // a prévia ao lado mostra o cardápio como está agora (tudo aqui já salva sozinho)
+  const dadosPrevia = useMemo(() => ({ loja, categorias, produtos }), [loja, categorias, produtos]);
+  // categoria sendo arrastada e onde ela vai cair (antes ou depois de qual)
+  const [arrastandoCat, setArrastandoCat] = useState<string | null>(null);
+  const [alvoCat, setAlvoCat] = useState<{ id: string; depois: boolean } | null>(null);
+  const [organizar, setOrganizar] = useState(false);
   const [editando, setEditando] = useState<Produto | null>(null);
   const { perguntar, confirmar, dialogo } = useDialogo();
   // prato sendo arrastado e a categoria em que ele está passando por cima
@@ -37,13 +48,19 @@ export default function GerenciarCardapio() {
   const novaCategoria = async () => { const nome = await perguntar("Nova categoria", "", "Criar"); if (nome?.trim()) salvarCategoria({ id: novoId(), nome: nome.trim() }); };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Cardápio</h1>
-          <p className="text-suave">{produtos.length} produtos em {categorias.length} categorias.{produtos.length > 1 && " Arraste os pratos para mudar a ordem ou a categoria."}</p>
+          <p className="text-suave">{produtos.length} produtos em {categorias.length} categorias.{produtos.length > 1 && " Arraste os pratos ou as categorias inteiras para mudar a ordem."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {categorias.length > 1 && (
+            <button onClick={() => setOrganizar((o) => !o)} aria-pressed={organizar} className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold ${organizar ? "border-tinta bg-tinta text-white" : "border-linha bg-white"}`}>
+              <ListOrdered className="size-4" /> {organizar ? "Pronto" : "Organizar categorias"}
+            </button>
+          )}
           <Link href="/painel/importar" className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Importar cardápio</Link>
           <button onClick={novaCategoria} className="flex items-center gap-1.5 rounded-full bg-tinta px-4 py-2 text-sm font-bold text-white">
             <Plus className="size-4" /> Categoria
@@ -67,16 +84,39 @@ export default function GerenciarCardapio() {
         </section>
       )}
 
+      {organizar && <p className="rounded-2xl bg-white px-4 py-3 text-sm text-suave shadow-sm">Arraste as categorias para cima ou para baixo. A prévia ao lado muda na hora.</p>}
       {categorias.map((c, ci) => {
-        const lista = produtos.filter((p) => p.categoriaId === c.id);
+        const lista = produtos.filter((p) => naCategoria(p, c.id));
         return (
           <section
             key={c.id}
-            onDragOver={(e) => { e.preventDefault(); if (sobre !== c.id) setSobre(c.id); }}
-            onDrop={(e) => soltar(e, c.id)}
-            className={`rounded-3xl bg-white p-4 shadow-sm transition sm:p-5 ${sobre === c.id ? "ring-2 ring-[#E8590C]" : ""}`}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData(TIPO_CATEGORIA, c.id);
+              requestAnimationFrame(() => setArrastandoCat(c.id));
+            }}
+            onDragEnd={() => requestAnimationFrame(() => { setArrastandoCat(null); setAlvoCat(null); })}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (e.dataTransfer.types.includes(TIPO_CATEGORIA)) {
+                const depois = metadeDeBaixo(e);
+                if (alvoCat?.id !== c.id || alvoCat.depois !== depois) setAlvoCat({ id: c.id, depois });
+              } else if (sobre !== c.id) setSobre(c.id);
+            }}
+            onDrop={(e) => {
+              const cat = e.dataTransfer.getData(TIPO_CATEGORIA);
+              if (!cat) return soltar(e, c.id);
+              e.preventDefault();
+              moverCategoriaPara(cat, metadeDeBaixo(e) ? categorias[ci + 1]?.id : c.id);
+              setArrastandoCat(null);
+              setAlvoCat(null);
+            }}
+            className={`relative rounded-3xl bg-white p-4 shadow-sm transition sm:p-5 ${sobre === c.id ? "ring-2 ring-[#E8590C]" : ""} ${arrastandoCat === c.id ? "opacity-40" : ""}`}
           >
-            <div className="mb-2 flex items-center gap-1">
+            {alvoCat?.id === c.id && arrastandoCat !== c.id && <div className={`absolute inset-x-6 h-1 rounded-full bg-[#E8590C] ${alvoCat.depois ? "-bottom-3.5" : "-top-3.5"}`} />}
+            <div className={`flex items-center gap-1 ${organizar ? "" : "mb-2"}`}>
+              <GripVertical className="size-5 shrink-0 cursor-grab text-suave" aria-label="Arraste para mudar a ordem da categoria" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold">{c.nome} <span className="text-sm font-normal text-suave">· {lista.length}</span></h2>
                 {c.quando && (
@@ -91,27 +131,31 @@ export default function GerenciarCardapio() {
               <button onClick={async () => { const n = await perguntar("Renomear categoria", c.nome); if (n?.trim()) salvarCategoria({ ...c, nome: n.trim() }); }} aria-label="Renomear categoria" className="grid size-8 place-items-center rounded-full hover:bg-fundo"><Pencil className="size-4" /></button>
               <button onClick={async () => (await confirmar(`Apagar "${c.nome}"?`, lista.length ? `${lista.length === 1 ? "O produto" : `Os ${lista.length} produtos`} dessa categoria também ${lista.length === 1 ? "será apagado" : "serão apagados"}. Para guardar, arraste para outra categoria antes.` : undefined, "Apagar")) && removerCategoria(c.id)} aria-label="Apagar categoria" className="grid size-8 place-items-center rounded-full text-suave hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
             </div>
+            {!organizar && <>
             {!lista.length && <p className="rounded-2xl border-2 border-dashed border-linha py-5 text-center text-sm text-suave">Arraste pratos para cá ou adicione um novo.</p>}
             <ul className="divide-y divide-linha">
-              {lista.map((p) => (
+              {lista.map((p) => { const aqui = p.categoriaId === c.id; return (
                 <li
                   key={p.id}
-                  draggable
+                  draggable={aqui}
                   onDragStart={(e) => {
+                    e.stopPropagation();
+                    if (!aqui) return e.preventDefault();
                     e.dataTransfer.effectAllowed = "move";
                     e.dataTransfer.setData("text/plain", p.id);
                     // mudar o visual no mesmo instante cancela o arrasto no Chrome: espera o próximo quadro
                     requestAnimationFrame(() => setArrastando(p.id));
                   }}
                   onDragEnd={() => requestAnimationFrame(() => { setArrastando(null); setSobre(null); })}
-                  onDrop={(e) => { e.stopPropagation(); soltar(e, c.id, p.id); }}
+                  onDrop={(e) => { if (e.dataTransfer.types.includes(TIPO_CATEGORIA)) return; e.stopPropagation(); soltar(e, c.id, p.id); }}
                   className={`flex items-center gap-3 py-3 ${arrastando === p.id ? "opacity-40" : ""}`}
                 >
-                  <GripVertical className="size-4 shrink-0 cursor-grab text-suave" aria-hidden />
+                  {aqui ? <GripVertical className="size-4 shrink-0 cursor-grab text-suave" aria-hidden /> : <Layers className="size-4 shrink-0 text-suave" aria-label="Também aparece aqui" />}
                   <Foto src={p.foto} emoji={p.emoji} className="size-14 shrink-0 rounded-xl" />
                   <button onClick={() => setEditando(p)} className="min-w-0 flex-1 text-left">
                     <p className="truncate font-semibold">{p.codigo && <span className="mr-1.5 rounded-md bg-fundo px-1.5 py-0.5 font-mono text-xs text-suave">{p.codigo}</span>}{p.nome}</p>
                     <p className="text-sm text-suave">{brl(p.preco)}{p.complementos.length ? ` · ${p.complementos.length} grupo(s) de complementos` : ""}</p>
+                    {!aqui && <p className="text-xs font-semibold text-[#E8590C]">Também aparece aqui · principal em {categorias.find((x) => x.id === p.categoriaId)?.nome}</p>}
                   </button>
                   <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-suave">
                     <span className="hidden sm:inline">{p.disponivel ? "Disponível" : "Esgotado"}</span>
@@ -122,9 +166,10 @@ export default function GerenciarCardapio() {
                   </label>
                   <button onClick={() => setEditando(p)} aria-label="Editar" className="grid size-9 place-items-center rounded-full hover:bg-fundo"><Pencil className="size-4" /></button>
                 </li>
-              ))}
+              ); })}
             </ul>
             <button onClick={() => setEditando(novoProduto(c.id))} className="mt-2 flex items-center gap-1.5 text-sm font-bold text-[#E8590C]"><Plus className="size-4" /> Adicionar produto</button>
+            </>}
           </section>
         );
       })}
@@ -135,6 +180,8 @@ export default function GerenciarCardapio() {
         </button>
       )}
 
+    </div>
+      <PreviaCelular dados={dadosPrevia} className="hidden xl:sticky xl:top-8 xl:block xl:h-[calc(100dvh-4rem)]" />
       <Folha aberta={!!horarioDe} fechar={() => setHorarioDe(null)} titulo={horarioDe ? `Quando “${horarioDe.nome}” aparece` : ""}>
         {horarioDe && <HorarioCategoria key={horarioDe.id} c={horarioDe} salvar={(c) => { salvarCategoria(c); setHorarioDe(null); }} />}
       </Folha>
@@ -263,10 +310,27 @@ function Editor({ inicial, salvar, remover }: { inicial: Produto; salvar: (p: Pr
           <Campo rotulo="Emoji"><input className={estiloInput} value={p.emoji} onChange={(e) => m({ emoji: e.target.value })} maxLength={4} /></Campo>
         </div>
         <Campo rotulo="Categoria">
-          <select className={estiloInput} value={p.categoriaId} onChange={(e) => m({ categoriaId: e.target.value })}>
+          <select className={estiloInput} value={p.categoriaId} onChange={(e) => m({ categoriaId: e.target.value, outrasCategorias: p.outrasCategorias?.filter((x) => x !== e.target.value) })}>
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </Campo>
+        {categorias.length > 1 && (
+          <div>
+            <p className="mb-2 text-sm font-semibold">Também aparece em</p>
+            <div className="flex flex-wrap gap-2">
+              {categorias.filter((c) => c.id !== p.categoriaId).map((c) => {
+                const sim = !!p.outrasCategorias?.includes(c.id);
+                return (
+                  <button key={c.id} type="button" aria-pressed={sim} onClick={() => m({ outrasCategorias: sim ? p.outrasCategorias!.filter((x) => x !== c.id) : [...(p.outrasCategorias ?? []), c.id] })}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${sim ? "border-tinta bg-tinta text-white" : "border-linha"}`}>
+                    {sim ? <Check className="size-3.5" /> : <Plus className="size-3.5" />} {c.nome}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-suave">O mesmo prato em mais de um lugar, ex.: em “Lanches” e em “Promoção relâmpago”. Mudar o preço muda nos dois.</p>
+          </div>
+        )}
         <Etiquetas tags={p.tags} mudar={(tags) => m({ tags })} />
 
         <div className="space-y-3">

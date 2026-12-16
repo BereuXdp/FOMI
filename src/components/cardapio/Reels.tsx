@@ -2,7 +2,7 @@
 
 import { ChevronUp, Heart, MessageCircle, Plus, Share2, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { brl } from "@/lib/formato";
+import { brl, naCategoria } from "@/lib/formato";
 import { NomeEtiqueta } from "@/lib/etiquetas";
 import type { Categoria, Produto } from "@/lib/tipos";
 
@@ -121,7 +121,7 @@ export function Reels({ aberta, fechar, produtos, categorias, inicio, favs, curt
 
   if (!aberta) return null;
   const catAtual = lista[atual]?.categoriaId;
-  const pularPara = (catId: string) => ir(lista.findIndex((p) => p.categoriaId === catId));
+  const pularPara = (catId: string) => ir(lista.findIndex((p) => naCategoria(p, catId)));
 
   return (
     <div className="anim-aparecer fixed inset-0 z-50 bg-black text-white" role="dialog" aria-modal aria-label="Pratos em tela cheia">
@@ -132,7 +132,7 @@ export function Reels({ aberta, fechar, produtos, categorias, inicio, favs, curt
             <X className="size-5" />
           </button>
           <nav className="sem-barra flex flex-1 gap-1.5 overflow-x-auto">
-            {categorias.filter((c) => lista.some((p) => p.categoriaId === c.id)).map((c) => (
+            {categorias.filter((c) => lista.some((p) => naCategoria(p, c.id))).map((c) => (
               <button
                 key={c.id}
                 onClick={() => pularPara(c.id)}

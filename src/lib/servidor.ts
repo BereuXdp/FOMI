@@ -192,7 +192,7 @@ export function lojaPublica(d: Doc, a = agoraLocal()) {
   const aberta = abertaAgora(d.loja, a);
   const abreEm = !aberta && d.loja.aberta && d.loja.horarioAuto ? proximaAbertura(d.loja.horarios ?? [], a) ?? undefined : undefined;
   return {
-    loja: { ...d.loja, aberta, abreEm }, categorias, produtos: d.produtos.filter((p) => ids.has(p.categoriaId)),
+    loja: { ...d.loja, aberta, abreEm }, categorias, produtos: d.produtos.filter((p) => ids.has(p.categoriaId) || p.outrasCategorias?.some((c) => ids.has(c))),
     assinatura: { plano: planoDe(d), ciclo: d.assinatura.ciclo },
   };
 }

@@ -12,6 +12,8 @@ export type LinhaImportada = {
   preco: number;
   precosExtras: number[]; // tamanhos (P/M/G) quando a linha tem vários preços
   foto?: string;
+  /** já vem pronto de outro sistema (iFood) */
+  complementos?: GrupoComplemento[];
 };
 
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -250,7 +252,7 @@ export function paraProdutos(linhas: LinhaImportada[]): { categorias: Categoria[
     .map((l): Produto => {
       const nomeCat = l.categoria.trim() || "Cardápio";
       if (!cats.has(nomeCat.toLowerCase())) cats.set(nomeCat.toLowerCase(), { id: novoId(), nome: nomeCat });
-      const complementos: GrupoComplemento[] = l.precosExtras.length
+      const complementos: GrupoComplemento[] = l.complementos?.length ? l.complementos : l.precosExtras.length
         ? [{
             id: novoId(), nome: "Tamanho", min: 1, max: 1,
             opcoes: [l.preco, ...l.precosExtras].map((p, i, arr) => ({

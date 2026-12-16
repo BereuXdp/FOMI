@@ -1,5 +1,9 @@
 import type { Escolha, ItemCarrinho, Pagamento, StatusPedido, Tag, TipoEntrega } from "./tipos";
 
+/** O prato aparece nesta categoria (principal ou uma das outras)? */
+export const naCategoria = (p: { categoriaId: string; outrasCategorias?: string[] }, categoriaId: string) =>
+  p.categoriaId === categoriaId || !!p.outrasCategorias?.includes(categoriaId);
+
 export const brl = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 

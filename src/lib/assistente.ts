@@ -2,7 +2,7 @@
  * Assistente do cardápio: entende perguntas por palavras-chave e faz perguntas
  * com opções para recomendar pratos. Não usa IA paga; tudo roda no navegador.
  */
-import { ROTULO_TAG, brl } from "./formato";
+import { ROTULO_TAG, brl, naCategoria } from "./formato";
 import type { Categoria, Loja, Produto, Tag } from "./tipos";
 
 export type Resposta = { texto: string; produtos?: Produto[]; opcoes?: string[] };
@@ -25,7 +25,7 @@ const melhores = (ps: Produto[]) =>
   [...ps].sort((a, b) => Number(b.tags.includes("mais_pedido")) - Number(a.tags.includes("mais_pedido")) || b.serve - a.serve);
 
 function categoriasPrincipais(categorias: Categoria[], produtos: Produto[]) {
-  return categorias.filter((c) => !/bebida|drink|suco|sobremesa|doce/i.test(c.nome) && produtos.some((p) => p.categoriaId === c.id && p.disponivel));
+  return categorias.filter((c) => !/bebida|drink|suco|sobremesa|doce/i.test(c.nome) && produtos.some((p) => naCategoria(p, c.id) && p.disponivel));
 }
 
 /** Resposta sobre um prato específico (botão "Dúvida"). */
@@ -63,7 +63,7 @@ export function responder(entrada: string, d: Dados, fluxo: Fluxo, ultimo?: Prod
   if (fluxo?.etapa === "preco") {
     const faixa = FAIXAS.find(([r]) => norm(r) === t);
     if (faixa) {
-      let ps = disponiveis.filter((p) => !fluxo.categoriaId || p.categoriaId === fluxo.categoriaId);
+      let ps = disponiveis.filter((p) => !fluxo.categoriaId || naCategoria(p, fluxo.categoriaId));
       if (faixa[1]) ps = ps.filter((p) => p.preco / Math.max(1, p.serve) <= faixa[1]!);
       ps = melhores(ps).slice(0, 4);
       return {
@@ -126,9 +126,9 @@ export function responder(entrada: string, d: Dados, fluxo: Fluxo, ultimo?: Prod
   const filtrarTag = (tag: Tag, nome: string) => { ps = ps.filter((p) => p.tags.includes(tag)); motivo = nome; };
 
   const cat = d.categorias.find((c) => t.includes(norm(c.nome)) || t.includes(norm(c.nome).replace(/s$/, "")));
-  if (cat) { ps = ps.filter((p) => p.categoriaId === cat.id); motivo = `em ${cat.nome}`; }
-  if (tem(t, "sobremesa", "doce")) { const c = d.categorias.find((c) => /sobremesa|doce/i.test(c.nome)); if (c) { ps = disponiveis.filter((p) => p.categoriaId === c.id); motivo = "de sobremesa"; } }
-  if (tem(t, "bebida", "beber", "refri", "suco")) { const c = d.categorias.find((c) => /bebida|drink|suco/i.test(c.nome)); if (c) { ps = disponiveis.filter((p) => p.categoriaId === c.id); motivo = "para beber"; } }
+  if (cat) { ps = ps.filter((p) => naCategoria(p, cat.id)); motivo = `em ${cat.nome}`; }
+  if (tem(t, "sobremesa", "doce")) { const c = d.categorias.find((c) => /sobremesa|doce/i.test(c.nome)); if (c) { ps = disponiveis.filter((p) => naCategoria(p, c.id)); motivo = "de sobremesa"; } }
+  if (tem(t, "bebida", "beber", "refri", "suco")) { const c = d.categorias.find((c) => /bebida|drink|suco/i.test(c.nome)); if (c) { ps = disponiveis.filter((p) => naCategoria(p, c.id)); motivo = "para beber"; } }
 
   if (tem(t, "vegetarian", "vegano", "sem carne")) filtrarTag("vegetariano", "vegetarianas");
   if (tem(t, "lactose", "leite")) filtrarTag("sem_lactose", "sem lactose");

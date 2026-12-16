@@ -10,9 +10,10 @@ import { FomiLogo } from "@/components/Logo";
 import { TemaLoja } from "@/components/TemaLoja";
 import { usePlano, usePodePedir } from "@/components/plano";
 import { Avatar, Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
-import { brl, novoId, somaItens } from "@/lib/formato";
+import { brl, naCategoria, novoId, somaItens } from "@/lib/formato";
 import { NomeEtiqueta } from "@/lib/etiquetas";
-import { abertaAgora } from "@/lib/horario";
+import { abertaAgora, categoriaVisivel } from "@/lib/horario";
+import type { DadosPrevia } from "@/components/PreviaCelular";
 import { abrirLoja, useEu, useGrupoAoVivo, useLoja } from "@/lib/store";
 import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
@@ -45,7 +46,15 @@ export function Cardapio({ slug }: { slug: string }) {
   useEffect(() => {
     if (window.parent === window) return;
     const ouvir = (e: MessageEvent) => {
-      if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "fomi-previa") useLoja.setState({ loja: e.data.loja });
+      if (e.origin !== location.origin || e.source !== window.parent || e.data?.tipo !== "fomi-previa") return;
+      const { loja, categorias, produtos } = e.data as DadosPrevia;
+      // o painel manda tudo, inclusive promoções fora do horário: aqui some o que o cliente não veria
+      const visiveis = categorias?.filter((c) => categoriaVisivel(c));
+      useLoja.setState({
+        loja,
+        ...(visiveis && { categorias: visiveis }),
+        ...(produtos && visiveis && { produtos: produtos.filter((p) => visiveis.some((c) => naCategoria(p, c.id))) }),
+      });
     };
     addEventListener("message", ouvir);
     return () => removeEventListener("message", ouvir);
@@ -376,7 +385,7 @@ function Tela() {
 
         {/* Produtos */}
         {categorias.map((c) => {
-          const lista = filtrados.filter((p) => p.categoriaId === c.id);
+          const lista = filtrados.filter((p) => naCategoria(p, c.id));
           if (!lista.length) return null;
           return (
             <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { secoes.current[c.id] = el; }} className="scroll-mt-36 px-4 pt-6">

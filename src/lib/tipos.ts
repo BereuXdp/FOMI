@@ -16,7 +16,10 @@ export type GrupoComplemento = {
 
 export type Produto = {
   id: string;
+  /** categoria principal (onde o prato é arrastado) */
   categoriaId: string;
+  /** outras categorias onde o mesmo prato também aparece (ex.: Promoção relâmpago) */
+  outrasCategorias?: string[];
   codigo?: string; // código do produto no PDV / cardápio impresso
   nome: string;
   descricao: string;
