@@ -213,12 +213,13 @@ type DiaAcessos = { dia: string; aberturas: number; pessoas: number; mesa: numbe
 
 /** Aberturas do cardápio (cada vez que alguém abre) e pessoas (cada celular conta uma vez por dia). */
 function Acessos() {
-  const { dados, erro } = useAoVivo<{ dias: DiaAcessos[]; pessoas30: number }>("/api/painel/acessos", 60_000);
+  const { dados, erro } = useAoVivo<{ dias: DiaAcessos[]; pessoas30: number; horas: { hora: number; n: number }[]; pratos: VistaPrato[] }>("/api/painel/acessos", 60_000);
   if (erro) return <p className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">Não consegui carregar os acessos: {erro.message}</p>;
   if (!dados) return <section className="h-64 animate-pulse rounded-3xl bg-white" />;
-  const { dias, pessoas30 } = dados;
+  const { dias, pessoas30, horas, pratos } = dados;
   const hoje = dias[dias.length - 1];
   const ult7 = dias.slice(-7);
+  const ant7 = dias.slice(-14, -7);
   const soma = (ds: DiaAcessos[], k: "aberturas" | "pessoas") => ds.reduce((s, d) => s + d[k], 0);
   const rotulo = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
   const nada = !soma(dias, "aberturas");
@@ -227,7 +228,7 @@ function Acessos() {
       <h2 className="text-xl font-extrabold">Acessos ao cardápio</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Numero rotulo="Pessoas hoje" valor={String(hoje.pessoas)} />
-        <Numero rotulo="Pessoas em 7 dias" valor={String(soma(ult7, "pessoas"))} />
+        <Numero rotulo="Pessoas em 7 dias" valor={String(soma(ult7, "pessoas"))} extra={variacao(soma(ult7, "pessoas"), soma(ant7, "pessoas"))} />
         <Numero rotulo="Pessoas em 30 dias" valor={String(pessoas30)} />
         <Numero rotulo="Aberturas em 30 dias" valor={String(soma(dias, "aberturas"))} />
       </div>
@@ -240,15 +241,86 @@ function Acessos() {
           <Barras dados={dias.map((d) => ({ rotulo: d.dia.slice(8), valor: d.pessoas, dica: `${rotulo(d.dia)} · ${d.aberturas} aberturas` }))} formato={(n) => `${n} pessoa${n === 1 ? "" : "s"}`} altura="h-40" />
         )}
       </div>
+      {!nada && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <PratosMaisVistos pratos={pratos} />
+          <div className="rounded-3xl bg-white p-5 shadow-sm">
+            <p className="font-bold">Horários de pico</p>
+            <p className="text-sm text-suave">{pico(horas)}</p>
+            <Barras dados={horas.map((h) => ({ rotulo: h.hora % 6 ? "" : `${h.hora}h`, valor: h.n, dica: `${h.hora}h às ${h.hora + 1}h` }))} formato={(n) => `${n} abertura${n === 1 ? "" : "s"}`} altura="h-40" />
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
-function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
+type VistaPrato = { id: string; vistas: number; semana: number; antes: number };
+
+/** "+25% que a semana passada" (null quando não há base para comparar). */
+function variacao(agora: number, antes: number) {
+  if (!antes) return null;
+  const p = Math.round(((agora - antes) / antes) * 100);
+  return <span className={p > 0 ? "text-green-700" : p < 0 ? "text-red-600" : "text-suave"}>{p > 0 ? "+" : ""}{p}% que a semana passada</span>;
+}
+
+function pico(horas: { hora: number; n: number }[]) {
+  const top = [...horas].sort((a, b) => b.n - a.n)[0];
+  return top?.n ? `Últimos 30 dias. Mais gente abre o cardápio entre ${top.hora}h e ${top.hora + 1}h: bom horário para postar no Instagram ou no status.` : "Últimos 30 dias.";
+}
+
+/** Quais pratos as pessoas abrem, e quais ninguém abriu. */
+function PratosMaisVistos({ pratos }: { pratos: VistaPrato[] }) {
+  const { produtos } = useLoja();
+  const porId = new Map(produtos.map((p) => [p.id, p]));
+  const lista = pratos.filter((v) => porId.has(v.id)).slice(0, 8);
+  const vistos = new Set(pratos.map((v) => v.id));
+  const ninguem = produtos.filter((p) => !vistos.has(p.id));
+  const max = Math.max(1, ...lista.map((v) => v.vistas));
+  return (
+    <div className="rounded-3xl bg-white p-5 shadow-sm">
+      <p className="font-bold">Pratos mais vistos</p>
+      <p className="text-sm text-suave">Quantas vezes cada prato foi aberto nos últimos 30 dias.</p>
+      {!lista.length ? (
+        <p className="mt-4 rounded-2xl bg-fundo p-4 text-sm text-suave">Quando os clientes tocarem nos pratos, eles aparecem aqui.</p>
+      ) : (
+        <ol className="mt-4 space-y-2.5">
+          {lista.map((v, i) => {
+            const p = porId.get(v.id)!;
+            const sobe = v.semana - v.antes;
+            return (
+              <li key={v.id} className="flex items-center gap-3">
+                <span className="w-4 text-right text-sm font-bold text-suave">{i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2 text-sm">
+                    <b className="truncate">{p.nome}</b>
+                    <span className="shrink-0 tabular-nums text-suave">
+                      {v.vistas}
+                      {v.antes > 0 && sobe !== 0 && <span className={`ml-1.5 text-xs font-semibold ${sobe > 0 ? "text-green-700" : "text-red-600"}`}>{sobe > 0 ? "▲" : "▼"} {Math.abs(sobe)}</span>}
+                    </span>
+                  </span>
+                  <span className="mt-1 block h-1.5 rounded-full bg-fundo"><span className="block h-full rounded-full bg-tinta/80" style={{ width: `${(v.vistas / max) * 100}%` }} /></span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {lista.length > 0 && ninguem.length > 0 && (
+        <p className="mt-4 rounded-2xl bg-fundo p-3 text-sm text-suave">
+          <b className="text-tinta">Ninguém abriu ainda:</b> {ninguem.slice(0, 6).map((p) => p.nome).join(", ")}{ninguem.length > 6 ? ` e mais ${ninguem.length - 6}` : ""}. Uma foto melhor ou um lugar mais alto no cardápio ajuda.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Numero({ rotulo, valor, extra }: { rotulo: string; valor: string; extra?: React.ReactNode }) {
   return (
     <div className="rounded-3xl bg-white p-5 shadow-sm">
       <p className="text-sm text-suave">{rotulo}</p>
       <p className="mt-1 text-2xl font-extrabold tabular-nums">{valor}</p>
+      {extra && <p className="mt-0.5 text-xs font-semibold">{extra}</p>}
     </div>
   );
 }

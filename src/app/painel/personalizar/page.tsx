@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Campo, estiloInput } from "@/components/ui";
 import { useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
-import type { Recursos, Tema } from "@/lib/tipos";
+import { DIAS, resumoHorario } from "@/lib/horario";
+import type { Horarios, Recursos, Tema, Turno } from "@/lib/tipos";
 
 const CORES = ["#E8590C", "#E03131", "#C2255C", "#9C36B5", "#1971C2", "#0C8599", "#2F9E44", "#5C940D", "#E67700", "#1A1A1A"];
 
@@ -117,12 +118,12 @@ export default function Personalizar() {
         <Bloco titulo="Funcionamento">
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo rotulo="Endereço"><input className={estiloInput} value={loja.endereco} onChange={(e) => salvarLoja({ endereco: e.target.value })} /></Campo>
-            <Campo rotulo="Horário"><input className={estiloInput} value={loja.horario} onChange={(e) => salvarLoja({ horario: e.target.value })} /></Campo>
             <Campo rotulo="WhatsApp da loja (com DDI)"><input className={estiloInput} value={loja.whatsapp} onChange={(e) => salvarLoja({ whatsapp: e.target.value.replace(/\D/g, "") })} /></Campo>
             <Campo rotulo="Tempo de entrega"><input className={estiloInput} value={loja.tempoEntrega} onChange={(e) => salvarLoja({ tempoEntrega: e.target.value })} /></Campo>
             <Campo rotulo="Taxa de entrega (R$)"><input inputMode="decimal" className={estiloInput} defaultValue={loja.taxaEntrega} onChange={(e) => salvarLoja({ taxaEntrega: num(e.target.value) })} /></Campo>
             <Campo rotulo="Pedido mínimo (R$)"><input inputMode="decimal" className={estiloInput} defaultValue={loja.pedidoMinimo} onChange={(e) => salvarLoja({ pedidoMinimo: num(e.target.value) })} /></Campo>
           </div>
+          <HorarioSemana />
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={loja.aceitaRetirada} onChange={() => salvarLoja({ aceitaRetirada: !loja.aceitaRetirada })} /> Aceita retirada no local
           </label>
@@ -138,6 +139,55 @@ export default function Personalizar() {
           <iframe src={`/loja/${loja.slug}`} title="Prévia do cardápio" className="size-full" />
         </div>
       </div>
+    </div>
+  );
+}
+
+const ORDEM = [1, 2, 3, 4, 5, 6, 0]; // segunda primeiro
+
+/** Horário de funcionamento por dia da semana; liga o abrir e fechar sozinho. */
+function HorarioSemana() {
+  const { loja, salvarLoja } = useLoja();
+  const h: Horarios = loja.horarios ?? Array(7).fill(null);
+  const salvar = (novo: Horarios) => salvarLoja({ horarios: novo, horario: resumoHorario(novo) });
+  const mudar = (d: number, t: Turno | null) => salvar(h.map((x, i) => (i === d ? t : x)));
+  const modelo = ORDEM.map((d) => h[d]).find(Boolean) ?? { abre: "18:00", fecha: "23:00" };
+  return (
+    <div className="space-y-3 rounded-2xl border border-linha p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <b className="text-sm">Horário de funcionamento</b>
+        <button type="button" onClick={() => salvar(h.map((t) => (t ? { ...modelo } : null)))} className="text-xs font-semibold text-suave underline">
+          Usar o horário do primeiro dia em todos
+        </button>
+      </div>
+      <ul className="divide-y divide-linha">
+        {ORDEM.map((d) => {
+          const t = h[d];
+          return (
+            <li key={d} className="flex flex-wrap items-center gap-3 py-2">
+              <label className="flex w-28 items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={!!t} onChange={() => mudar(d, t ? null : { ...modelo })} /> {DIAS[d]}
+              </label>
+              {t ? (
+                <span className="flex flex-wrap items-center gap-2 text-sm">
+                  <input type="time" aria-label={`${DIAS[d]}: abre`} className={`${estiloInput} w-32! py-1.5!`} value={t.abre} onChange={(e) => e.target.value && mudar(d, { ...t, abre: e.target.value })} />
+                  às
+                  <input type="time" aria-label={`${DIAS[d]}: fecha`} className={`${estiloInput} w-32! py-1.5!`} value={t.fecha} onChange={(e) => e.target.value && mudar(d, { ...t, fecha: e.target.value })} />
+                  {t.fecha <= t.abre && <span className="text-xs text-suave">(passa da meia-noite)</span>}
+                </span>
+              ) : <span className="text-sm text-suave">Fechado</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={!!loja.horarioAuto} onChange={() => salvarLoja({ horarioAuto: !loja.horarioAuto })} />
+        <span>
+          <b>Abrir e fechar sozinha neste horário</b>
+          <span className="block text-suave">Fora do horário o cardápio mostra “Fechado · abre hoje às 18h”. O botão “Loja aberta” do menu continua servindo para pausar.</span>
+        </span>
+      </label>
+      {loja.horarioAuto && !h.some(Boolean) && <p className="text-sm font-semibold text-red-600">Marque pelo menos um dia, senão a loja fica sempre fechada.</p>}
     </div>
   );
 }

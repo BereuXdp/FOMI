@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import type { PoolClient } from "pg";
 import { CATEGORIAS_DEMO, ENTREGADORES_DEMO, INTEGRACOES_INICIAIS, LOJA_DEMO, PRODUTOS_DEMO } from "./demo";
 import { novoId, somaItens } from "./formato";
+import { abertaAgora, agoraLocal, categoriaVisivel, proximaAbertura } from "./horario";
 import { PRO_ABERTO } from "./planos";
 import type { Assinatura, Categoria, Entregador, Escolha, Integracoes, ItemCarrinho, Loja, LogIntegracao, Pedido, Produto } from "./tipos";
 import { q, transacao } from "./db";
@@ -148,9 +149,17 @@ export const planoDe = (d: Doc): Assinatura["plano"] => (PRO_ABERTO ? d.assinatu
 export const comPlano = (d: Doc): Doc => ({ ...d, assinatura: { ...d.assinatura, plano: planoDe(d) } });
 
 /** O que o cliente pode ver da loja (sem integrações, chaves e telefones dos entregadores). */
-export const lojaPublica = (d: Doc) => ({
-  loja: d.loja, categorias: d.categorias, produtos: d.produtos, assinatura: { plano: planoDe(d), ciclo: d.assinatura.ciclo },
-});
+/** O que o cliente vê agora: loja aberta pelo horário e só as categorias (promoções) dentro do horário delas. */
+export function lojaPublica(d: Doc, a = agoraLocal()) {
+  const categorias = d.categorias.filter((c) => categoriaVisivel(c, a));
+  const ids = new Set(categorias.map((c) => c.id));
+  const aberta = abertaAgora(d.loja, a);
+  const abreEm = !aberta && d.loja.aberta && d.loja.horarioAuto ? proximaAbertura(d.loja.horarios ?? [], a) ?? undefined : undefined;
+  return {
+    loja: { ...d.loja, aberta, abreEm }, categorias, produtos: d.produtos.filter((p) => ids.has(p.categoriaId)),
+    assinatura: { plano: planoDe(d), ciclo: d.assinatura.ciclo },
+  };
+}
 
 export async function posicoesDa(lojaId: number) {
   const rows = await q<{ entregador_id: string; dados: Entregador["posicao"] }>("select entregador_id, dados from posicoes where loja_id = $1", [lojaId]);
@@ -193,7 +202,7 @@ const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().sli
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function montarPedido(d: Doc, b: any, itensDoGrupo?: ItemCarrinho[]): Omit<Pedido, "numero"> | string {
-  const { loja } = d;
+  const { loja, produtos } = lojaPublica(d);
   if (planoDe(d) !== "pro" || loja.pedidosOnline === false) return "Esta loja não recebe pedidos pelo cardápio.";
   if (!loja.aberta) return "A loja está fechada agora.";
 
@@ -215,7 +224,7 @@ export function montarPedido(d: Doc, b: any, itensDoGrupo?: ItemCarrinho[]): Omi
   const itens: ItemCarrinho[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const i of pedidos as any[]) {
-    const p = d.produtos.find((x) => x.id === i?.produtoId);
+    const p = produtos.find((x) => x.id === i?.produtoId); // promoção fora do horário não entra
     if (!p || !p.disponivel) return `${p?.nome ?? "Um prato"} não está mais disponível.`;
     const qtd = Number(i.qtd);
     if (!Number.isInteger(qtd) || qtd < 1 || qtd > 99) return "Quantidade inválida.";

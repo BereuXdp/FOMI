@@ -60,6 +60,20 @@ create table if not exists acessos (
   n int not null default 1,
   primary key (loja_id, dia, visitante)
 );
+create table if not exists acessos_hora (
+  loja_id int not null references lojas on delete cascade,
+  dia date not null,
+  hora smallint not null,
+  n int not null default 1,
+  primary key (loja_id, dia, hora)
+);
+create table if not exists vistas (
+  loja_id int not null references lojas on delete cascade,
+  dia date not null,
+  produto_id text not null,
+  n int not null default 1,
+  primary key (loja_id, dia, produto_id)
+);
 create table if not exists logs (
   id serial primary key,
   loja_id int not null references lojas on delete cascade,

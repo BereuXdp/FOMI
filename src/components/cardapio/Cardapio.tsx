@@ -12,6 +12,7 @@ import { usePlano, usePodePedir } from "@/components/plano";
 import { Avatar, Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
 import { brl, novoId, somaItens } from "@/lib/formato";
 import { NomeEtiqueta } from "@/lib/etiquetas";
+import { abertaAgora } from "@/lib/horario";
 import { abrirLoja, useEu, useGrupoAoVivo, useLoja } from "@/lib/store";
 import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
@@ -22,11 +23,12 @@ import { Reels, useFavoritos } from "./Reels";
 import { Sacola } from "./Sacola";
 
 /** Conta a abertura do cardápio no dashboard da loja (um id por navegador, para contar pessoas). */
-function contarAcesso(slug: string) {
+/** Conta a abertura do cardápio, ou de um prato (`produto`), para o dashboard do dono. */
+function contarAcesso(slug: string, produto?: string) {
   let visitante = localStorage.getItem("fomi-visitante");
   if (!visitante) localStorage.setItem("fomi-visitante", (visitante = novoId()));
-  const mesa = new URLSearchParams(location.search).has("mesa");
-  fetch(`/api/lojas/${encodeURIComponent(slug)}/acesso`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitante, mesa }) }).catch(() => {});
+  const corpo = produto ? { visitante, produto } : { visitante, mesa: new URLSearchParams(location.search).has("mesa") };
+  fetch(`/api/lojas/${encodeURIComponent(slug)}/acesso`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }).catch(() => {});
 }
 
 export function Cardapio({ slug }: { slug: string }) {
@@ -68,6 +70,8 @@ function Tela() {
   const noGrupo = !!(grupo && eu && grupo.participantes.some((p) => p.id === eu.id));
 
   const [aberto, setAberto] = useState<Produto | null>(null);
+  const vistoId = aberto?.id;
+  useEffect(() => { if (vistoId) contarAcesso(loja.slug, vistoId); }, [vistoId, loja.slug]);
   const [sacola, setSacola] = useState(false);
   const [monta, setMonta] = useState(false);
   const [pedirNome, setPedirNome] = useState<null | "criar" | "entrar">(null);
@@ -199,9 +203,9 @@ function Tela() {
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              <span className={`flex items-center gap-1.5 font-bold ${loja.aberta ? "text-green-700" : "text-red-600"}`}>
-                <span className={`size-2 rounded-full ${loja.aberta ? "bg-green-600" : "bg-red-500"}`} />
-                {loja.aberta ? "Aberto agora" : "Fechado"}
+              <span className={`flex items-center gap-1.5 font-bold ${abertaAgora(loja) ? "text-green-700" : "text-red-600"}`}>
+                <span className={`size-2 rounded-full ${abertaAgora(loja) ? "bg-green-600" : "bg-red-500"}`} />
+                {abertaAgora(loja) ? "Aberto agora" : loja.abreEm ? `Fechado · abre ${loja.abreEm}` : "Fechado"}
               </span>
               <span className="flex items-center gap-1.5 text-suave"><Clock className="size-4" /> {loja.tempoEntrega}</span>
               <span className="text-suave">Entrega {brl(loja.taxaEntrega)}</span>

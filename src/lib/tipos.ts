@@ -30,7 +30,14 @@ export type Produto = {
   complementos: GrupoComplemento[];
 };
 
-export type Categoria = { id: string; nome: string };
+/** Categoria que só aparece em certos dias e horas (promoção). `termina` = "AAAA-MM-DDTHH:MM" em Brasília. */
+export type Quando = { dias: number[]; de: string; ate: string; termina?: string };
+export type Categoria = { id: string; nome: string; quando?: Quando };
+
+/** Um turno do dia, "HH:MM". Fecha antes de abrir = passa da meia-noite. */
+export type Turno = { abre: string; fecha: string };
+/** Índice 0 = domingo … 6 = sábado; null = fechado no dia. */
+export type Horarios = (Turno | null)[];
 
 export type Tema = {
   layout: "lista" | "grade" | "destaque"; // como os produtos aparecem
@@ -63,6 +70,11 @@ export type Loja = {
   mesas: number;
   /** Cliente monta a sacola e envia o pedido pelo cardápio (só no Pro). Desligado = cardápio só para ver. */
   pedidosOnline: boolean;
+  /** abre e fecha sozinha seguindo `horarios` (aí `aberta` vira uma pausa) */
+  horarioAuto?: boolean;
+  horarios?: Horarios;
+  /** calculado no servidor para o cliente: "hoje às 18h" quando está fechada */
+  abreEm?: string;
   /** etiquetas criadas pela loja (as padrão não ficam aqui) */
   etiquetas?: Etiqueta[];
 };

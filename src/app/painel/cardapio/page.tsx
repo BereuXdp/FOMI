@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Clock, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Foto } from "@/components/Foto";
@@ -11,7 +11,8 @@ import { brl, novoId } from "@/lib/formato";
 import { useEnvioImagem } from "@/lib/imagem";
 import { emitir } from "@/lib/integracoes";
 import { useLoja } from "@/lib/store";
-import type { GrupoComplemento, Produto } from "@/lib/tipos";
+import { DIAS_CURTOS, agoraLocal, categoriaVisivel, resumoQuando } from "@/lib/horario";
+import type { Categoria, GrupoComplemento, Produto, Quando } from "@/lib/tipos";
 
 export default function GerenciarCardapio() {
   const { categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, moverProduto, moverCategoria, restaurarDemo } = useLoja();
@@ -20,6 +21,7 @@ export default function GerenciarCardapio() {
   // prato sendo arrastado e a categoria em que ele está passando por cima
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
+  const [horarioDe, setHorarioDe] = useState<Categoria | null>(null);
   const soltar = (e: React.DragEvent, categoriaId: string, antesDe?: string) => {
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain") || arrastando;
@@ -73,7 +75,15 @@ export default function GerenciarCardapio() {
             className={`rounded-3xl bg-white p-4 shadow-sm transition sm:p-5 ${sobre === c.id ? "ring-2 ring-[#E8590C]" : ""}`}
           >
             <div className="mb-2 flex items-center gap-1">
-              <h2 className="flex-1 text-lg font-bold">{c.nome} <span className="text-sm font-normal text-suave">· {lista.length}</span></h2>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold">{c.nome} <span className="text-sm font-normal text-suave">· {lista.length}</span></h2>
+                {c.quando && (
+                  <button onClick={() => setHorarioDe(c)} className={`mt-0.5 flex items-center gap-1.5 text-left text-xs font-semibold ${categoriaVisivel(c) ? "text-green-700" : "text-suave"}`}>
+                    <Clock className="size-3.5 shrink-0" /> {categoriaVisivel(c) ? "No cardápio agora" : "Escondida agora"} · {resumoQuando(c)}
+                  </button>
+                )}
+              </div>
+              <button onClick={() => setHorarioDe(c)} aria-label={`Horário de ${c.nome}`} className={`grid size-8 place-items-center rounded-full hover:bg-fundo ${c.quando ? "text-[#E8590C]" : ""}`}><Clock className="size-4" /></button>
               <button onClick={() => moverCategoria(c.id, -1)} disabled={ci === 0} aria-label={`Subir ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowUp className="size-4" /></button>
               <button onClick={() => moverCategoria(c.id, 1)} disabled={ci === categorias.length - 1} aria-label={`Descer ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowDown className="size-4" /></button>
               <button onClick={async () => { const n = await perguntar("Renomear categoria", c.nome); if (n?.trim()) salvarCategoria({ ...c, nome: n.trim() }); }} aria-label="Renomear categoria" className="grid size-8 place-items-center rounded-full hover:bg-fundo"><Pencil className="size-4" /></button>
@@ -123,6 +133,9 @@ export default function GerenciarCardapio() {
         </button>
       )}
 
+      <Folha aberta={!!horarioDe} fechar={() => setHorarioDe(null)} titulo={horarioDe ? `Quando “${horarioDe.nome}” aparece` : ""}>
+        {horarioDe && <HorarioCategoria key={horarioDe.id} c={horarioDe} salvar={(c) => { salvarCategoria(c); setHorarioDe(null); }} />}
+      </Folha>
       <Folha aberta={!!editando} fechar={() => setEditando(null)} titulo={editando?.nome || "Novo produto"} largura="max-w-2xl">
         {editando && (
           <Editor
@@ -289,5 +302,67 @@ function Editor({ inicial, salvar, remover }: { inicial: Produto; salvar: (p: Pr
         <button disabled={!p.nome.trim()} onClick={() => salvar({ ...p, nome: p.nome.trim() })} className="flex-1 rounded-2xl bg-tinta py-3.5 font-bold text-white disabled:opacity-40">Salvar</button>
       </div>
     </>
+  );
+}
+
+const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+
+/** Quando a categoria aparece no cardápio: dias, horas e fim da promoção. */
+function HorarioCategoria({ c, salvar }: { c: Categoria; salvar: (c: Categoria) => void }) {
+  const [q, setQ] = useState<Quando>(c.quando ?? { dias: [0, 1, 2, 3, 4, 5, 6], de: "00:00", ate: "00:00" });
+  const diaTodo = q.de === "00:00" && q.ate === "00:00";
+  const relampago = (horas: number) => setQ({ dias: [0, 1, 2, 3, 4, 5, 6], de: "00:00", ate: "00:00", termina: agoraLocal(Date.now() + horas * 3600e3).dataHora });
+  const visivel = categoriaVisivel({ ...c, quando: q });
+  return (
+    <div className="space-y-5 overflow-y-auto px-5 py-5">
+      <div>
+        <p className="mb-2 text-sm font-semibold">Promoção relâmpago</p>
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 4].map((h) => (
+            <button key={h} type="button" onClick={() => relampago(h)} className="flex items-center gap-1.5 rounded-full border border-linha px-3 py-1.5 text-sm font-semibold hover:bg-fundo">
+              <Zap className="size-4" /> Por {h} hora{h > 1 ? "s" : ""} a partir de agora
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-semibold">Dias da semana</p>
+        <div className="flex flex-wrap gap-2">
+          {ORDEM_DIAS.map((d) => {
+            const sim = q.dias.includes(d);
+            return (
+              <button key={d} type="button" aria-pressed={sim} onClick={() => setQ({ ...q, dias: sim ? q.dias.filter((x) => x !== d) : [...q.dias, d] })}
+                className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${sim ? "border-tinta bg-tinta text-white" : "border-linha"}`}>
+                {DIAS_CURTOS[d]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div>
+        <label className="mb-2 flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={diaTodo} onChange={() => setQ({ ...q, ...(diaTodo ? { de: "18:00", ate: "20:00" } : { de: "00:00", ate: "00:00" }) })} /> O dia todo
+        </label>
+        {!diaTodo && (
+          <div className="flex items-center gap-2 text-sm">
+            Das <input type="time" aria-label="Aparece a partir de" className={`${estiloInput} w-32! py-1.5!`} value={q.de} onChange={(e) => e.target.value && setQ({ ...q, de: e.target.value })} />
+            às <input type="time" aria-label="Some às" className={`${estiloInput} w-32! py-1.5!`} value={q.ate} onChange={(e) => e.target.value && setQ({ ...q, ate: e.target.value })} />
+          </div>
+        )}
+      </div>
+      <Campo rotulo="Termina em (opcional)">
+        <div className="flex gap-2">
+          <input type="datetime-local" className={estiloInput} value={q.termina ?? ""} onChange={(e) => setQ({ ...q, termina: e.target.value || undefined })} />
+          {q.termina && <button type="button" onClick={() => setQ({ ...q, termina: undefined })} className="shrink-0 rounded-2xl border border-linha px-3 text-sm font-semibold">Sem fim</button>}
+        </div>
+      </Campo>
+      <p className={`rounded-2xl px-4 py-3 text-sm ${visivel ? "bg-green-50 text-green-800" : "bg-fundo text-suave"}`}>
+        {resumoQuando({ ...c, quando: q })}. {visivel ? "Com isso, a categoria está no cardápio agora." : "Com isso, a categoria fica escondida agora."}
+      </p>
+      <div className="flex gap-2">
+        {c.quando && <button type="button" onClick={() => salvar({ id: c.id, nome: c.nome })} className="rounded-2xl border border-linha px-5 py-3 font-semibold">Mostrar sempre</button>}
+        <button type="button" disabled={!q.dias.length} onClick={() => salvar({ ...c, quando: q })} className="flex-1 rounded-2xl bg-tinta py-3 font-bold text-white disabled:opacity-40">Salvar horário</button>
+      </div>
+    </div>
   );
 }

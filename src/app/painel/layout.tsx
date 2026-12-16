@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MARCA } from "@/lib/marca";
 import { FomiNome, FomiSelo } from "@/components/Logo";
+import { abertaAgora } from "@/lib/horario";
 import { ligarPainel, useLoja, useMontado } from "@/lib/store";
 import { FUNDOS, textoSobre, usePainelEscuro, usePreferencias } from "@/lib/preferencias";
 
@@ -128,16 +129,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-[var(--destaque)] px-1.5 text-[11px] font-bold text-[var(--destaque-texto)] ${recolhido ? "absolute -right-1 -top-1" : "ml-auto"}`}>{n}</span>
   );
 
+  // o botão é uma pausa: ligado, a loja segue o horário de funcionamento (se estiver no automático)
+  const agora = abertaAgora(loja);
+  const rotulo = agora ? "Loja aberta" : loja.aberta ? "Fora do horário" : "Loja fechada";
   const Alternar = ({ className = "", compacto = false }: { className?: string; compacto?: boolean }) => (
     <button
       onClick={trocar}
       disabled={trocando}
-      aria-label={loja.aberta ? "Loja aberta. Fechar a loja" : "Loja fechada. Abrir a loja"}
-      className={`group relative flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${loja.aberta ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-700"} ${className}`}
+      aria-label={loja.aberta ? `${rotulo}. Fechar a loja` : "Loja fechada. Abrir a loja"}
+      className={`group relative flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${agora ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-700"} ${className}`}
     >
       {!compacto && (
         <span className="text-left leading-tight">
-          {loja.aberta ? "Loja aberta" : "Loja fechada"}
+          {rotulo}
+          {loja.aberta && loja.horarioAuto && <span className="block text-[11px] font-medium opacity-70">abre e fecha pelo horário</span>}
           {comIfood && <span className="block text-[11px] font-medium opacity-70">aqui e no iFood</span>}
         </span>
       )}
@@ -146,7 +151,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <span className={`block size-4 rounded-full bg-white transition-transform ${loja.aberta ? "translate-x-4" : ""}`} />
         </span>
       )}
-      <Dica t={loja.aberta ? "Loja aberta" : "Loja fechada"} />
+      <Dica t={rotulo} />
     </button>
   );
 

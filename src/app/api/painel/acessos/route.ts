@@ -22,5 +22,20 @@ export async function GET() {
     "select count(distinct visitante)::int as pessoas from acessos where loja_id = $1 and dia > (now() at time zone 'America/Sao_Paulo')::date - 30",
     [dono.loja.id],
   );
-  return NextResponse.json({ dias, pessoas30: t.pessoas });
+  const horas = await q<{ hora: number; n: number }>(
+    `select h.hora, coalesce(sum(a.n), 0)::int as n from generate_series(0, 23) as h(hora)
+     left join acessos_hora a on a.loja_id = $1 and a.hora = h.hora and a.dia > (now() at time zone 'America/Sao_Paulo')::date - 30
+     group by h.hora order by h.hora`,
+    [dono.loja.id],
+  );
+  // semana atual x anterior para cada prato: mostra o que está subindo
+  const pratos = await q<{ id: string; vistas: number; semana: number; antes: number }>(
+    `select produto_id as id, sum(n)::int as vistas,
+            coalesce(sum(n) filter (where dia > (now() at time zone 'America/Sao_Paulo')::date - 7), 0)::int as semana,
+            coalesce(sum(n) filter (where dia <= (now() at time zone 'America/Sao_Paulo')::date - 7 and dia > (now() at time zone 'America/Sao_Paulo')::date - 14), 0)::int as antes
+     from vistas where loja_id = $1 and dia > (now() at time zone 'America/Sao_Paulo')::date - 30
+     group by produto_id order by vistas desc limit 50`,
+    [dono.loja.id],
+  );
+  return NextResponse.json({ dias, pessoas30: t.pessoas, horas, pratos });
 }
