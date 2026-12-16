@@ -1,6 +1,12 @@
 // Planos e preços: trocar aqui muda a landing page, o painel e a tela de assinatura.
 
 export type Plano = "gratis" | "pro";
+
+/**
+ * Fase 1: o Fomi é só cardápio. Com false, ninguém tem o Pro (nem recebe pedidos) e a tela de plano mostra "em breve".
+ * Ligar só quando a cobrança existir: é ela que grava o plano "pro" na loja.
+ */
+export const PRO_ABERTO = false;
 export type Ciclo = "mensal" | "anual";
 
 export const PRECO_PRO: Record<Ciclo, { mes: number; total: number; nota: string }> = {

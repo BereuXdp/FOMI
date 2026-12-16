@@ -37,7 +37,7 @@ export function Precos() {
         </div>
 
         <div className="traco relative flex flex-col rounded-[32px] bg-tinta p-8 text-[#f4efe6] shadow-[6px_6px_0_#FF5B35]">
-          <span className="font-display absolute -top-4 right-6 rotate-3 rounded-full border-2 border-tinta bg-[#FF5B35] px-3 py-1 text-sm text-white">Mais completo</span>
+          <span className="font-display absolute -top-4 right-6 rotate-3 rounded-full border-2 border-tinta bg-[#FF5B35] px-3 py-1 text-sm text-white">Em breve</span>
           <p className="font-display text-3xl font-extrabold">Pro</p>
           <p className="mt-1 text-sm text-white/60">Para receber pedidos e integrar tudo.</p>
           <p className="mt-6 font-display text-6xl font-extrabold">{brl(p.mes)}<span className="text-lg font-semibold text-white/50">/mês</span></p>
@@ -45,7 +45,7 @@ export function Precos() {
           <ul className="mt-6 flex-1 space-y-2.5 text-[15px]">
             {PRO.map((t) => <li key={t} className="flex gap-2.5"><Check className="mt-0.5 size-5 shrink-0 text-[#FF5B35]" /> {t}</li>)}
           </ul>
-          <Link href="/painel/plano" className="botao-fomi botao-tomate mt-8 !border-white !shadow-[4px_4px_0_#fff]">Assinar o Pro</Link>
+          <Link href="/painel/plano" className="botao-fomi botao-tomate mt-8 !border-white !shadow-[4px_4px_0_#fff]">Quero ser avisado</Link>
         </div>
       </div>
 

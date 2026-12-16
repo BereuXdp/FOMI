@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
-import { comPosicoes, donoAtual, erro, logsDa, posicoesDa, type Doc } from "@/lib/servidor";
+import { comPlano, comPosicoes, donoAtual, erro, logsDa, posicoesDa, type Doc } from "@/lib/servidor";
 import type { Pedido } from "@/lib/tipos";
 
 // shortcut: o painel recebe os últimos 500 pedidos; com mais movimento, paginar o histórico do dashboard.
@@ -16,13 +16,13 @@ export async function GET(req: Request) {
   const { id, dados } = dono.loja;
   const [pedidos, posicoes, logIntegracoes] = await Promise.all([pedidosDa(id), posicoesDa(id), logsDa(id)]);
   if (new URL(req.url).searchParams.get("so") === "vivo") return NextResponse.json({ pedidos, posicoes, logIntegracoes });
-  return NextResponse.json({ ...dados, entregadores: comPosicoes(dados.entregadores, posicoes), pedidos, logIntegracoes });
+  return NextResponse.json({ ...comPlano(dados), entregadores: comPosicoes(dados.entregadores, posicoes), pedidos, logIntegracoes });
 }
 
 const lista = (v: unknown) => Array.isArray(v);
 const objeto = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
 
-/** Salva cardápio, personalização, entregadores, integrações e plano (o painel manda tudo junto). */
+/** Salva cardápio, personalização, entregadores e integrações (o painel manda tudo junto). */
 export async function PUT(req: Request) {
   const dono = await donoAtual();
   if (!dono) return erro("Entre de novo.", 401);
@@ -41,8 +41,8 @@ export async function PUT(req: Request) {
     // a posição do entregador fica na tabela de posições (o GPS do celular escreve lá)
     entregadores: b.entregadores.map(({ posicao: _, ...e }) => e),
     integracoes: b.integracoes,
-    // shortcut: o plano muda sem pagamento, como no protótipo; ligar a cobrança (Pix/cartão) antes de vender o Pro.
-    assinatura: { plano: b.assinatura.plano === "pro" ? "pro" : "gratis", ciclo: b.assinatura.ciclo === "mensal" ? "mensal" : "anual", desde: b.assinatura.desde },
+    // o plano não muda pelo painel: quem vai mudar é a cobrança, quando existir
+    assinatura: dono.loja.dados.assinatura,
   };
   await q("update lojas set dados = $1 where id = $2", [doc, dono.loja.id]);
   return NextResponse.json({ ok: true });

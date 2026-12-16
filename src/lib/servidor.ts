@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import type { PoolClient } from "pg";
 import { CATEGORIAS_DEMO, ENTREGADORES_DEMO, INTEGRACOES_INICIAIS, LOJA_DEMO, PRODUTOS_DEMO } from "./demo";
 import { novoId, somaItens } from "./formato";
+import { PRO_ABERTO } from "./planos";
 import type { Assinatura, Categoria, Entregador, Escolha, Integracoes, ItemCarrinho, Loja, LogIntegracao, Pedido, Produto } from "./tipos";
 import { q, transacao } from "./db";
 import { enviarWebhook } from "./webhook";
@@ -127,9 +128,13 @@ export async function garantirDemo() {
   }
 }
 
+/** Plano que vale agora (com o Pro fechado, todo mundo é Grátis). */
+export const planoDe = (d: Doc): Assinatura["plano"] => (PRO_ABERTO ? d.assinatura.plano : "gratis");
+export const comPlano = (d: Doc): Doc => ({ ...d, assinatura: { ...d.assinatura, plano: planoDe(d) } });
+
 /** O que o cliente pode ver da loja (sem integrações, chaves e telefones dos entregadores). */
 export const lojaPublica = (d: Doc) => ({
-  loja: d.loja, categorias: d.categorias, produtos: d.produtos, assinatura: { plano: d.assinatura.plano, ciclo: d.assinatura.ciclo },
+  loja: d.loja, categorias: d.categorias, produtos: d.produtos, assinatura: { plano: planoDe(d), ciclo: d.assinatura.ciclo },
 });
 
 export async function posicoesDa(lojaId: number) {
@@ -155,7 +160,7 @@ export async function logsDa(lojaId: number) {
 /** Avisa o webhook da loja (plano Pro). Roda em segundo plano: não segura a resposta. */
 export function emitirNoServidor(lojaId: number, d: Doc, evento: "pedido.novo" | "pedido.status", dados: unknown) {
   const w = d.integracoes?.webhook;
-  if (d.assinatura.plano !== "pro" || !w?.ativo || !w.url || !w.eventos.includes(evento)) return;
+  if (planoDe(d) !== "pro" || !w?.ativo || !w.url || !w.eventos.includes(evento)) return;
   enviarWebhook(w.url, evento, dados)
     .then((r) => registrarLog(lojaId, "Webhook", r.ok ? `${evento} enviado (resposta ${r.status})` : `${evento} falhou: ${r.erro ?? r.status}`, r.ok))
     .catch(() => {});
@@ -174,7 +179,7 @@ const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().sli
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function montarPedido(d: Doc, b: any, itensDoGrupo?: ItemCarrinho[]): Omit<Pedido, "numero"> | string {
   const { loja } = d;
-  if (d.assinatura.plano !== "pro" || loja.pedidosOnline === false) return "Esta loja não recebe pedidos pelo cardápio.";
+  if (planoDe(d) !== "pro" || loja.pedidosOnline === false) return "Esta loja não recebe pedidos pelo cardápio.";
   if (!loja.aberta) return "A loja está fechada agora.";
 
   const tipo = TIPOS.find((t) => t === b?.tipo);

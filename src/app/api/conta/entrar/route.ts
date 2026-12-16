@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { q, transacao } from "@/lib/db";
-import { abrirSessao, confereSenha, contaPublica, criarConta, erro, garantirDemo, type Usuario } from "@/lib/servidor";
+import { abrirSessao, confereSenha, contaPublica, criarConta, erro, garantirDemo, planoDe, type LinhaLoja, type Usuario } from "@/lib/servidor";
 
 /** { modo: "entrar" | "criar" | "teste", email, senha } → abre a sessão. */
 export async function POST(req: Request) {
@@ -30,9 +30,6 @@ export async function POST(req: Request) {
   }
 
   await abrirSessao(id);
-  const [u] = await q<Usuario & { plano: string }>(
-    "select u.*, l.dados->'assinatura'->>'plano' as plano from usuarios u join lojas l on l.usuario_id = u.id where u.id = $1",
-    [id],
-  );
-  return NextResponse.json({ ...contaPublica(u), plano: u.plano });
+  const [u] = await q<Usuario & { dados: LinhaLoja["dados"] }>("select u.*, l.dados from usuarios u join lojas l on l.usuario_id = u.id where u.id = $1", [id]);
+  return NextResponse.json({ ...contaPublica(u), plano: planoDe(u.dados) });
 }

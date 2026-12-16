@@ -88,7 +88,7 @@ function Entrar() {
             <span className="h-px flex-1 bg-linha" /> ou <span className="h-px flex-1 bg-linha" />
           </div>
           <button type="button" disabled={enviando} onClick={entrarTeste} className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-tinta py-3.5 font-bold transition hover:bg-tinta hover:text-[#f4efe6]">
-            <FlaskConical className="size-4" /> Acessar sem conta (teste, tudo liberado)
+            <FlaskConical className="size-4" /> Acessar sem conta (teste)
           </button>
 
           <p className="mt-6 flex gap-2 rounded-2xl border border-linha p-3 text-xs text-suave">

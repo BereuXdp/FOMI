@@ -40,6 +40,11 @@ create table if not exists posicoes (
   loja_id int not null references lojas on delete cascade,
   dados jsonb not null
 );
+create table if not exists avisos_pro (
+  loja_id int primary key references lojas on delete cascade,
+  email text not null,
+  em timestamptz not null default now()
+);
 create table if not exists logs (
   id serial primary key,
   loja_id int not null references lojas on delete cascade,

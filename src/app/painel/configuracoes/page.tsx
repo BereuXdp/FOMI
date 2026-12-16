@@ -461,7 +461,7 @@ function Cardapio() {
         {!pro && (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-r from-[#7048E8]/10 to-[#E64980]/10 p-4 text-sm">
             <Lock className="size-4 shrink-0" />
-            <p className="flex-1">No plano Grátis o cardápio fica só para consulta. Para receber pedidos por ele, assine o Pro.</p>
+            <p className="flex-1">Por enquanto o cardápio fica só para consulta. Receber pedidos por ele chega em breve, no Pro.</p>
             <Link href="/painel/plano" className="flex items-center gap-1.5 rounded-full bg-tinta px-4 py-2 font-bold text-white">
               <Sparkles className="size-4" /> Conhecer o Pro
             </Link>

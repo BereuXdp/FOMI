@@ -86,9 +86,6 @@ type Estado = {
   // integrações
   salvarIntegracoes: <K extends keyof Integracoes>(k: K, v: Partial<Integracoes[K]>) => void;
   registrar: (origem: string, texto: string, ok?: boolean) => void;
-
-  // plano
-  mudarAssinatura: (a: Partial<Assinatura>) => void;
 };
 
 const inicial = () => ({
@@ -249,7 +246,6 @@ export const useLoja = create<Estado>()(
         },
 
         salvarIntegracoes: (k, v) => set((s) => ({ integracoes: { ...s.integracoes, [k]: { ...s.integracoes[k], ...v } } })),
-        mudarAssinatura: (a) => set((s) => ({ assinatura: { ...s.assinatura, ...a } })),
         registrar: (origem, texto, ok = true) => {
           set((s) => ({ logIntegracoes: [{ id: novoId(), em: Date.now(), origem, texto, ok }, ...s.logIntegracoes].slice(0, 60) }));
           api("/api/painel/log", "POST", { origem, texto, ok }).catch(() => {});
