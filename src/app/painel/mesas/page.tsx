@@ -3,9 +3,14 @@
 import { Printer } from "lucide-react";
 import QR from "qrcode";
 import { useEffect, useState } from "react";
+import { SoPro } from "@/components/plano";
 import { useLoja } from "@/lib/store";
 
-export default function Mesas() {
+export default function Pagina() {
+  return <SoPro recurso="mesas"><Mesas /></SoPro>;
+}
+
+function Mesas() {
   const { loja, salvarLoja } = useLoja();
   const [qrs, setQrs] = useState<string[]>([]);
   const base = typeof window !== "undefined" ? `${location.origin}/loja/${loja.slug}` : "";

@@ -33,7 +33,7 @@ export function sobrePrato(p: Produto, categorias: Categoria[]): Resposta {
   const partes = [`**${p.nome}** custa ${brl(p.preco)}${p.precoAntigo ? ` (antes ${brl(p.precoAntigo)})` : ""}.`];
   if (p.descricao) partes.push(p.descricao);
   if (p.serve > 1) partes.push(`Serve ${p.serve} pessoas.`);
-  const tags = p.tags.filter((t) => t !== "mais_pedido").map((t) => ROTULO_TAG[t].toLowerCase());
+  const tags = p.tags.filter((t) => t !== "mais_pedido" && ROTULO_TAG[t]).map((t) => ROTULO_TAG[t].toLowerCase());
   if (tags.length) partes.push(`É ${tags.join(", ")}.`);
   if (p.tags.includes("mais_pedido")) partes.push("É um dos mais pedidos da casa.");
   if (p.complementos.length) partes.push(`Dá para escolher: ${p.complementos.map((g) => g.nome.toLowerCase()).join(", ")}.`);

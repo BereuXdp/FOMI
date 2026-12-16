@@ -1,55 +1,101 @@
 "use client";
 
-import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Foto } from "@/components/Foto";
 import { Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
-import { ROTULO_TAG, brl, novoId } from "@/lib/formato";
-import { lerImagem } from "@/lib/imagem";
+import { LinkCompacto } from "@/components/LinkCardapio";
+import { ICONES, Icone, etiquetasDa, type NomeIcone } from "@/lib/etiquetas";
+import { brl, novoId } from "@/lib/formato";
+import { useEnvioImagem } from "@/lib/imagem";
 import { emitir } from "@/lib/integracoes";
 import { useLoja } from "@/lib/store";
-import type { GrupoComplemento, Produto, Tag } from "@/lib/tipos";
+import type { GrupoComplemento, Produto } from "@/lib/tipos";
 
 export default function GerenciarCardapio() {
-  const { categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, restaurarDemo } = useLoja();
+  const { categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, moverProduto, moverCategoria, restaurarDemo } = useLoja();
   const [editando, setEditando] = useState<Produto | null>(null);
   const { perguntar, confirmar, dialogo } = useDialogo();
+  // prato sendo arrastado e a categoria em que ele está passando por cima
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [sobre, setSobre] = useState<string | null>(null);
+  const soltar = (e: React.DragEvent, categoriaId: string, antesDe?: string) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData("text/plain") || arrastando;
+    if (id && produtos.some((p) => p.id === id)) moverProduto(id, categoriaId, antesDe);
+    setArrastando(null);
+    setSobre(null);
+  };
 
   const novoProduto = (categoriaId: string): Produto => ({
     id: novoId(), categoriaId, nome: "", descricao: "", preco: 0, emoji: "🍽️", serve: 1, tags: [], disponivel: true, complementos: [],
   });
+  const novaCategoria = async () => { const nome = await perguntar("Nova categoria", "", "Criar"); if (nome?.trim()) salvarCategoria({ id: novoId(), nome: nome.trim() }); };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Cardápio</h1>
-          <p className="text-suave">{produtos.length} produtos em {categorias.length} categorias.</p>
+          <p className="text-suave">{produtos.length} produtos em {categorias.length} categorias.{produtos.length > 1 && " Arraste os pratos para mudar a ordem ou a categoria."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/painel/importar" className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Importar cardápio</Link>
-          <button
-            onClick={async () => { const nome = await perguntar("Nova categoria", "", "Criar"); if (nome) salvarCategoria({ id: novoId(), nome }); }}
-            className="flex items-center gap-1.5 rounded-full bg-tinta px-4 py-2 text-sm font-bold text-white"
-          >
+          <button onClick={novaCategoria} className="flex items-center gap-1.5 rounded-full bg-tinta px-4 py-2 text-sm font-bold text-white">
             <Plus className="size-4" /> Categoria
           </button>
         </div>
       </div>
 
-      {categorias.map((c) => {
+      <LinkCompacto />
+
+      {!categorias.length && (
+        <section className="rounded-3xl border-2 border-dashed border-linha bg-white p-8 text-center">
+          <p className="text-4xl">🍽️</p>
+          <p className="mt-2 text-xl font-extrabold">Seu cardápio está vazio</p>
+          <p className="mx-auto mt-1 max-w-md text-suave">Traga o cardápio que você já tem (PDF, planilha, Word ou texto) ou comece criando uma categoria, como &quot;Lanches&quot; ou &quot;Promoção relâmpago&quot;.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/painel/importar" className="flex items-center gap-2 rounded-2xl bg-tinta px-5 py-3 font-bold text-white"><FileUp className="size-4" /> Importar meu cardápio</Link>
+            <button onClick={novaCategoria} className="flex items-center gap-2 rounded-2xl border border-linha px-5 py-3 font-semibold"><Plus className="size-4" /> Criar categoria</button>
+          </div>
+          <button onClick={() => restaurarDemo()} className="mt-4 text-sm text-suave underline">ou ver como fica com um cardápio de exemplo</button>
+        </section>
+      )}
+
+      {categorias.map((c, ci) => {
         const lista = produtos.filter((p) => p.categoriaId === c.id);
         return (
-          <section key={c.id} className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
-            <div className="mb-2 flex items-center gap-2">
-              <h2 className="flex-1 text-lg font-bold">{c.nome}</h2>
-              <button onClick={async () => { const n = await perguntar("Renomear categoria", c.nome); if (n) salvarCategoria({ ...c, nome: n }); }} aria-label="Renomear categoria" className="grid size-8 place-items-center rounded-full hover:bg-fundo"><Pencil className="size-4" /></button>
-              <button onClick={async () => (await confirmar(`Apagar "${c.nome}"?`, lista.length ? `${lista.length === 1 ? "O produto" : `Os ${lista.length} produtos`} dessa categoria também ${lista.length === 1 ? "será apagado" : "serão apagados"}.` : undefined, "Apagar")) && removerCategoria(c.id)} aria-label="Apagar categoria" className="grid size-8 place-items-center rounded-full text-suave hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
+          <section
+            key={c.id}
+            onDragOver={(e) => { e.preventDefault(); if (sobre !== c.id) setSobre(c.id); }}
+            onDrop={(e) => soltar(e, c.id)}
+            className={`rounded-3xl bg-white p-4 shadow-sm transition sm:p-5 ${sobre === c.id ? "ring-2 ring-[#E8590C]" : ""}`}
+          >
+            <div className="mb-2 flex items-center gap-1">
+              <h2 className="flex-1 text-lg font-bold">{c.nome} <span className="text-sm font-normal text-suave">· {lista.length}</span></h2>
+              <button onClick={() => moverCategoria(c.id, -1)} disabled={ci === 0} aria-label={`Subir ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowUp className="size-4" /></button>
+              <button onClick={() => moverCategoria(c.id, 1)} disabled={ci === categorias.length - 1} aria-label={`Descer ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowDown className="size-4" /></button>
+              <button onClick={async () => { const n = await perguntar("Renomear categoria", c.nome); if (n?.trim()) salvarCategoria({ ...c, nome: n.trim() }); }} aria-label="Renomear categoria" className="grid size-8 place-items-center rounded-full hover:bg-fundo"><Pencil className="size-4" /></button>
+              <button onClick={async () => (await confirmar(`Apagar "${c.nome}"?`, lista.length ? `${lista.length === 1 ? "O produto" : `Os ${lista.length} produtos`} dessa categoria também ${lista.length === 1 ? "será apagado" : "serão apagados"}. Para guardar, arraste para outra categoria antes.` : undefined, "Apagar")) && removerCategoria(c.id)} aria-label="Apagar categoria" className="grid size-8 place-items-center rounded-full text-suave hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
             </div>
+            {!lista.length && <p className="rounded-2xl border-2 border-dashed border-linha py-5 text-center text-sm text-suave">Arraste pratos para cá ou adicione um novo.</p>}
             <ul className="divide-y divide-linha">
               {lista.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 py-3">
+                <li
+                  key={p.id}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", p.id);
+                    // mudar o visual no mesmo instante cancela o arrasto no Chrome: espera o próximo quadro
+                    requestAnimationFrame(() => setArrastando(p.id));
+                  }}
+                  onDragEnd={() => requestAnimationFrame(() => { setArrastando(null); setSobre(null); })}
+                  onDrop={(e) => { e.stopPropagation(); soltar(e, c.id, p.id); }}
+                  className={`flex items-center gap-3 py-3 ${arrastando === p.id ? "opacity-40" : ""}`}
+                >
+                  <GripVertical className="size-4 shrink-0 cursor-grab text-suave" aria-hidden />
                   <Foto src={p.foto} emoji={p.emoji} className="size-14 shrink-0 rounded-xl" />
                   <button onClick={() => setEditando(p)} className="min-w-0 flex-1 text-left">
                     <p className="truncate font-semibold">{p.codigo && <span className="mr-1.5 rounded-md bg-fundo px-1.5 py-0.5 font-mono text-xs text-suave">{p.codigo}</span>}{p.nome}</p>
@@ -71,9 +117,11 @@ export default function GerenciarCardapio() {
         );
       })}
 
-      <button onClick={async () => (await confirmar("Voltar ao cardápio de exemplo?", "Isso apaga seu cardápio, a personalização e os pedidos.", "Restaurar")) && restaurarDemo()} className="text-sm text-suave underline">
-        Restaurar dados de exemplo
-      </button>
+      {categorias.length > 0 && (
+        <button onClick={async () => (await confirmar("Trocar pelo cardápio de exemplo?", "Isso apaga seu cardápio, a personalização e os pedidos.", "Trocar")) && restaurarDemo()} className="text-sm text-suave underline">
+          Trocar pelo cardápio de exemplo
+        </button>
+      )}
 
       <Folha aberta={!!editando} fechar={() => setEditando(null)} titulo={editando?.nome || "Novo produto"} largura="max-w-2xl">
         {editando && (
@@ -90,9 +138,86 @@ export default function GerenciarCardapio() {
   );
 }
 
+/** Etiquetas do prato: as padrão e as da loja, com ícone. Dá para criar e apagar as da loja aqui. */
+function Etiquetas({ tags, mudar }: { tags: string[]; mudar: (t: string[]) => void }) {
+  const loja = useLoja((s) => s.loja);
+  const { salvarEtiqueta, removerEtiqueta } = useLoja();
+  const { confirmar, dialogo } = useDialogo();
+  const [criando, setCriando] = useState(false);
+  const [nome, setNome] = useState("");
+  const [icone, setIcone] = useState<NomeIcone>("Tag");
+  const todas = etiquetasDa(loja);
+  const proprias = new Set((loja.etiquetas ?? []).map((e) => e.id));
+
+  const criar = () => {
+    const n = nome.trim();
+    if (!n) return;
+    const e = { id: `e-${novoId()}`, nome: n.slice(0, 30), icone };
+    salvarEtiqueta(e);
+    mudar([...tags, e.id]);
+    setNome("");
+    setIcone("Tag");
+    setCriando(false);
+  };
+
+  return (
+    <div>
+      <p className="mb-2 text-sm font-semibold">Etiquetas</p>
+      <div className="flex flex-wrap gap-2">
+        {todas.map((e) => {
+          const on = tags.includes(e.id);
+          return (
+            <span key={e.id} className={`flex items-center rounded-full border text-sm font-semibold ${on ? "border-tinta bg-tinta text-white" : "border-linha"}`}>
+              <button type="button" aria-pressed={on} onClick={() => mudar(on ? tags.filter((x) => x !== e.id) : [...tags, e.id])} className="flex items-center gap-1.5 py-1.5 pl-3 pr-3">
+                <Icone nome={e.icone} className="size-4" /> {e.nome}
+              </button>
+              {proprias.has(e.id) && (
+                <button
+                  type="button"
+                  aria-label={`Apagar a etiqueta ${e.nome}`}
+                  onClick={async () => { if (await confirmar(`Apagar a etiqueta "${e.nome}"?`, "Ela sai de todos os pratos.", "Apagar")) removerEtiqueta(e.id); }}
+                  className="-ml-1.5 grid size-7 place-items-center rounded-full opacity-60 hover:opacity-100"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </span>
+          );
+        })}
+        {!criando && (
+          <button type="button" onClick={() => setCriando(true)} className="flex items-center gap-1.5 rounded-full border border-dashed border-tinta/40 px-3 py-1.5 text-sm font-semibold">
+            <Plus className="size-4" /> Nova etiqueta
+          </button>
+        )}
+      </div>
+      {criando && (
+        <div className="mt-3 space-y-3 rounded-2xl border border-linha p-3">
+          <div className="flex gap-2">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-fundo"><Icone nome={icone} className="size-5" /></span>
+            <input autoFocus className={estiloInput} value={nome} maxLength={30} placeholder="Ex.: Sem açúcar, Porção grande, Da casa" onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); criar(); } }} />
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Ícone da etiqueta">
+            {(Object.keys(ICONES) as NomeIcone[]).map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={icone === n} aria-label={n} onClick={() => setIcone(n)} className={`grid size-9 place-items-center rounded-lg border ${icone === n ? "border-tinta bg-tinta text-white" : "border-linha hover:bg-fundo"}`}>
+                <Icone nome={n} className="size-4" />
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={criar} disabled={!nome.trim()} className="rounded-xl bg-tinta px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Criar etiqueta</button>
+            <button type="button" onClick={() => setCriando(false)} className="rounded-xl px-4 py-2 text-sm font-semibold text-suave">Cancelar</button>
+          </div>
+        </div>
+      )}
+      {dialogo}
+    </div>
+  );
+}
+
 function Editor({ inicial, salvar, remover }: { inicial: Produto; salvar: (p: Produto) => void; remover?: () => void }) {
   const { categorias } = useLoja();
   const [p, setP] = useState(inicial);
+  const foto = useEnvioImagem();
   const m = (x: Partial<Produto>) => setP((v) => ({ ...v, ...x }));
   const mg = (gi: number, x: Partial<GrupoComplemento>) => m({ complementos: p.complementos.map((g, i) => (i === gi ? { ...g, ...x } : g)) });
   const num = (s: string) => Number(s.replace(",", ".")) || 0;
@@ -103,14 +228,16 @@ function Editor({ inicial, salvar, remover }: { inicial: Produto; salvar: (p: Pr
         <div className="flex gap-4">
           <label className="relative grid size-28 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-linha">
             {p.foto ? <Foto src={p.foto} emoji={p.emoji} className="size-full" /> : <ImagePlus className="size-7 text-suave" />}
-            <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) m({ foto: await lerImagem(f) }); }} />
+            {foto.enviando && <span className="absolute inset-0 grid place-items-center bg-white/70"><Loader2 className="size-6 animate-spin" /></span>}
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => foto.enviar(e.target.files?.[0], 900, (url) => m({ foto: url }))} />
           </label>
           <div className="flex-1 space-y-3">
             <div className="grid grid-cols-[1fr_96px] gap-3">
               <Campo rotulo="Nome"><input className={estiloInput} value={p.nome} onChange={(e) => m({ nome: e.target.value })} /></Campo>
               <Campo rotulo="Código"><input className={`${estiloInput} font-mono`} value={p.codigo ?? ""} placeholder="—" onChange={(e) => m({ codigo: e.target.value.trim() || undefined })} /></Campo>
             </div>
-            <input className={`${estiloInput} text-sm`} placeholder="ou cole o link de uma foto" value={p.foto?.startsWith("data:") ? "" : (p.foto ?? "")} onChange={(e) => m({ foto: e.target.value || undefined })} />
+            <input className={`${estiloInput} text-sm`} placeholder="ou cole o link de uma foto" value={p.foto?.startsWith("data:") || p.foto?.startsWith("/api/imagens/") ? "" : (p.foto ?? "")} onChange={(e) => m({ foto: e.target.value || undefined })} />
+            {foto.erro && <p role="alert" className="text-sm font-semibold text-red-600">{foto.erro}</p>}
           </div>
         </div>
         <Campo rotulo="Descrição"><textarea rows={2} className={estiloInput} value={p.descricao} onChange={(e) => m({ descricao: e.target.value })} /></Campo>
@@ -125,19 +252,7 @@ function Editor({ inicial, salvar, remover }: { inicial: Produto; salvar: (p: Pr
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </Campo>
-        <div>
-          <p className="mb-2 text-sm font-semibold">Etiquetas</p>
-          <div className="flex flex-wrap gap-2">
-            {(Object.keys(ROTULO_TAG) as Tag[]).map((t) => {
-              const on = p.tags.includes(t);
-              return (
-                <button key={t} onClick={() => m({ tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${on ? "border-tinta bg-tinta text-white" : "border-linha"}`}>
-                  {ROTULO_TAG[t]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <Etiquetas tags={p.tags} mudar={(tags) => m({ tags })} />
 
         <div className="space-y-3">
           <p className="text-sm font-semibold">Complementos (ponto da carne, adicionais, tamanho…)</p>

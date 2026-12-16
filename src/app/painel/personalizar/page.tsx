@@ -3,7 +3,7 @@
 import { ImagePlus, Monitor, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Campo, estiloInput } from "@/components/ui";
-import { lerImagem } from "@/lib/imagem";
+import { useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
 import type { Recursos, Tema } from "@/lib/tipos";
 
@@ -29,6 +29,8 @@ return (
 }
 
 export default function Personalizar() {
+  const logo = useEnvioImagem();
+  const capa = useEnvioImagem();
   const { loja, salvarLoja } = useLoja();
   const [tela, setTela] = useState<"celular" | "pc">("celular");
   const tema = (t: Partial<Tema>) => salvarLoja({ tema: { ...loja.tema, ...t } });
@@ -47,8 +49,8 @@ export default function Personalizar() {
           <div className="flex gap-4">
             <label className="relative grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl text-4xl" style={{ background: loja.cor }}>
               {loja.logo ? <img src={loja.logo} alt="" className="size-full object-cover" /> : loja.logoEmoji}
-              <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[10px] font-bold text-white">Trocar logo</span>
-              <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) salvarLoja({ logo: await lerImagem(f, 300) }); }} />
+              <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[10px] font-bold text-white">{logo.enviando ? "Enviando…" : "Trocar logo"}</span>
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => logo.enviar(e.target.files?.[0], 400, (url) => salvarLoja({ logo: url }))} />
             </label>
             <div className="flex-1 space-y-3">
               <Campo rotulo="Nome da loja"><input className={estiloInput} value={loja.nome} onChange={(e) => salvarLoja({ nome: e.target.value })} /></Campo>
@@ -71,9 +73,10 @@ export default function Personalizar() {
             <p className="mb-2 text-sm font-semibold">Foto de capa</p>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-linha p-3">
               {loja.capa ? <img src={loja.capa} alt="" className="h-16 w-28 rounded-xl object-cover" /> : <ImagePlus className="size-6 text-suave" />}
-              <span className="text-sm font-semibold">Enviar outra imagem</span>
-              <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) salvarLoja({ capa: await lerImagem(f, 1200) }); }} />
+              <span className="text-sm font-semibold">{capa.enviando ? "Enviando…" : "Enviar outra imagem"}</span>
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => capa.enviar(e.target.files?.[0], 1400, (url) => salvarLoja({ capa: url }))} />
             </label>
+            {(logo.erro || capa.erro) && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{logo.erro || capa.erro}</p>}
           </div>
         </Bloco>
 

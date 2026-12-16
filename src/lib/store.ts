@@ -8,7 +8,7 @@ import { CATEGORIAS_DEMO, INTEGRACOES_INICIAIS, LOJA_DEMO, PRODUTOS_DEMO } from 
 import { CORES_PESSOA, codigoGrupo, novoId } from "./formato";
 import { aplicarNoGrupo, type AcaoGrupo } from "./grupo";
 import type {
-  Assinatura, Categoria, Entregador, GrupoPedido, Integracoes, ItemCarrinho, LogIntegracao, Loja, Pagamento, Participante, Pedido, Ponto, Produto, StatusPedido, TipoEntrega,
+  Assinatura, Categoria, Entregador, Etiqueta, GrupoPedido, Integracoes, ItemCarrinho, LogIntegracao, Loja, Pagamento, Participante, Pedido, Ponto, Produto, StatusPedido, TipoEntrega,
 } from "./tipos";
 
 /**
@@ -74,6 +74,13 @@ type Estado = {
   importar: (categorias: Categoria[], produtos: Produto[], modo: "somar" | "substituir") => void;
   salvarCategoria: (c: Categoria) => void;
   removerCategoria: (id: string) => void;
+  /** Leva o prato para a categoria (e para antes de outro prato, se disser qual). */
+  moverProduto: (id: string, categoriaId: string, antesDe?: string) => void;
+  /** Sobe (-1) ou desce (+1) a categoria no cardápio. */
+  moverCategoria: (id: string, passo: -1 | 1) => void;
+  salvarEtiqueta: (e: Etiqueta) => void;
+  /** Apaga a etiqueta da loja e tira ela de todos os pratos. */
+  removerEtiqueta: (id: string) => void;
   restaurarDemo: () => Promise<void>;
 
   // entregas
@@ -217,6 +224,36 @@ export const useLoja = create<Estado>()(
           })),
         removerCategoria: (id) =>
           set((s) => ({ categorias: s.categorias.filter((c) => c.id !== id), produtos: s.produtos.filter((p) => p.categoriaId !== id) })),
+        moverProduto: (id, categoriaId, antesDe) =>
+          set((s) => {
+            const p = s.produtos.find((x) => x.id === id);
+            if (!p || id === antesDe) return s;
+            const resto = s.produtos.filter((x) => x.id !== id);
+            const movido = { ...p, categoriaId };
+            let i = antesDe ? resto.findIndex((x) => x.id === antesDe) : -1;
+            // sem "antes de": vai para o fim da categoria
+            if (i < 0) i = resto.reduce((ult, x, j) => (x.categoriaId === categoriaId ? j + 1 : ult), resto.length);
+            return { produtos: [...resto.slice(0, i), movido, ...resto.slice(i)] };
+          }),
+        moverCategoria: (id, passo) =>
+          set((s) => {
+            const i = s.categorias.findIndex((c) => c.id === id);
+            const j = i + passo;
+            if (i < 0 || j < 0 || j >= s.categorias.length) return s;
+            const categorias = [...s.categorias];
+            [categorias[i], categorias[j]] = [categorias[j], categorias[i]];
+            return { categorias };
+          }),
+        salvarEtiqueta: (e) =>
+          set((s) => {
+            const lista = s.loja.etiquetas ?? [];
+            return { loja: { ...s.loja, etiquetas: lista.some((x) => x.id === e.id) ? lista.map((x) => (x.id === e.id ? e : x)) : [...lista, e] } };
+          }),
+        removerEtiqueta: (id) =>
+          set((s) => ({
+            loja: { ...s.loja, etiquetas: (s.loja.etiquetas ?? []).filter((x) => x.id !== id) },
+            produtos: s.produtos.map((p) => (p.tags.includes(id) ? { ...p, tags: p.tags.filter((t) => t !== id) } : p)),
+          })),
         restaurarDemo: async () => {
           await api("/api/painel/restaurar", "POST").catch(avisar);
           await carregarPainel();

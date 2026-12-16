@@ -10,7 +10,8 @@ import { TemaLoja } from "@/components/TemaLoja";
 import { MARCA } from "@/lib/marca";
 import { usePlano, usePodePedir } from "@/components/plano";
 import { Avatar, Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
-import { ROTULO_TAG, brl, somaItens } from "@/lib/formato";
+import { brl, novoId, somaItens } from "@/lib/formato";
+import { NomeEtiqueta } from "@/lib/etiquetas";
 import { abrirLoja, useEu, useGrupoAoVivo, useLoja } from "@/lib/store";
 import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
@@ -20,10 +21,21 @@ import { ProdutoFolha } from "./ProdutoFolha";
 import { Reels, useFavoritos } from "./Reels";
 import { Sacola } from "./Sacola";
 
+/** Conta a abertura do cardápio no dashboard da loja (um id por navegador, para contar pessoas). */
+function contarAcesso(slug: string) {
+  let visitante = localStorage.getItem("fomi-visitante");
+  if (!visitante) localStorage.setItem("fomi-visitante", (visitante = novoId()));
+  const mesa = new URLSearchParams(location.search).has("mesa");
+  fetch(`/api/lojas/${encodeURIComponent(slug)}/acesso`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitante, mesa }) }).catch(() => {});
+}
+
 export function Cardapio({ slug }: { slug: string }) {
   const [estado, setEstado] = useState<"carregando" | "ok" | "faltou">("carregando");
   useEffect(() => {
-    abrirLoja(slug).then(() => setEstado("ok"), () => setEstado("faltou"));
+    abrirLoja(slug).then(() => {
+      setEstado("ok");
+      contarAcesso(slug);
+    }, () => setEstado("faltou"));
   }, [slug]);
   if (estado === "carregando") return <div className="min-h-dvh" />;
   if (estado === "faltou")
@@ -449,7 +461,7 @@ function CartaoProduto({ p, layout, abrir }: { p: Produto; layout: string; abrir
   const etiquetas = (
     <div className="flex flex-wrap gap-1">
       {p.tags.filter((t) => t !== "mais_pedido").map((t) => (
-        <span key={t} className="rounded-md bg-fundo px-1.5 py-0.5 text-[11px] font-semibold text-suave">{ROTULO_TAG[t]}</span>
+        <span key={t} className="rounded-md bg-fundo px-1.5 py-0.5 text-[11px] font-semibold text-suave"><NomeEtiqueta id={t} /></span>
       ))}
       {p.serve > 1 && <span className="rounded-md bg-fundo px-1.5 py-0.5 text-[11px] font-semibold text-suave">Serve {p.serve}</span>}
     </div>

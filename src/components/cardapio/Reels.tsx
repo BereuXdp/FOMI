@@ -2,7 +2,8 @@
 
 import { ChevronUp, Heart, MessageCircle, Plus, Share2, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ROTULO_TAG, brl } from "@/lib/formato";
+import { brl } from "@/lib/formato";
+import { NomeEtiqueta } from "@/lib/etiquetas";
 import type { Categoria, Produto } from "@/lib/tipos";
 
 const CHAVE_FAV = "cardapio-favoritos-v1";
@@ -196,7 +197,7 @@ export function Reels({ aberta, fechar, produtos, categorias, inicio, favs, curt
                 <p className="line-clamp-3 text-sm text-white/80">{p.descricao}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {p.tags.map((t) => (
-                    <span key={t} className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold backdrop-blur">{ROTULO_TAG[t]}</span>
+                    <span key={t} className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold backdrop-blur"><NomeEtiqueta id={t} /></span>
                   ))}
                   {p.serve > 1 && <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold backdrop-blur">Serve {p.serve}</span>}
                 </div>

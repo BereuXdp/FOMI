@@ -87,8 +87,8 @@ export const contaPublica = (u: Usuario) => ({
 /** id difícil de adivinhar (os links do entregador e do pedido funcionam como senha). */
 export const idForte = () => randomBytes(12).toString("base64url");
 
-/** Cardápio de exemplo para quem acabou de criar a conta. */
-export function docInicial(slug: string, plano: Assinatura["plano"] = "gratis"): Doc {
+/** Loja de exemplo (conta de teste, e o botão "ver como fica com um cardápio de exemplo"). */
+export function docDemo(slug: string, plano: Assinatura["plano"] = "gratis"): Doc {
   return {
     loja: { ...LOJA_DEMO, slug },
     categorias: CATEGORIAS_DEMO,
@@ -103,13 +103,28 @@ export function docInicial(slug: string, plano: Assinatura["plano"] = "gratis"):
 const slugDe = (texto: string) =>
   texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "loja";
 
+/** Loja de quem acabou de criar a conta: vazia, com o nome e o resto para preencher. */
+export function docVazio(slug: string): Doc {
+  return {
+    loja: {
+      ...LOJA_DEMO, slug, nome: "Minha loja", descricao: "", logoEmoji: "🍽️", capa: "", whatsapp: "", endereco: "", horario: "",
+      tempoEntrega: "", taxaEntrega: 0, pedidoMinimo: 0, mesas: 0, etiquetas: [],
+    },
+    categorias: [],
+    produtos: [],
+    entregadores: [],
+    integracoes: INTEGRACOES_INICIAIS,
+    assinatura: { plano: "gratis", ciclo: "anual" },
+  };
+}
+
 export async function criarConta(c: PoolClient, email: string, senha: string, nome: string, slug?: string, plano?: Assinatura["plano"]) {
   const { rows: [u] } = await c.query<{ id: number }>(
     "insert into usuarios (email, senha, nome) values ($1, $2, $3) returning id",
     [email, await hashSenha(senha), nome],
   );
   const s = slug ?? `${slugDe(nome)}-${randomBytes(3).toString("hex")}`;
-  await c.query("insert into lojas (usuario_id, slug, dados) values ($1, $2, $3)", [u.id, s, docInicial(s, plano)]);
+  await c.query("insert into lojas (usuario_id, slug, dados) values ($1, $2, $3)", [u.id, s, slug === LOJA_DEMO.slug ? docDemo(s, plano) : docVazio(s)]);
   return u.id;
 }
 

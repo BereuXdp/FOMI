@@ -16,12 +16,21 @@ export const somaItens = (itens: ItemCarrinho[]) => itens.reduce((s, i) => s + i
 export const descreverEscolhas = (e: Escolha[]) =>
   e.map((x) => (x.qtd > 1 ? `${x.qtd}x ${x.nome}` : x.nome)).join(", ");
 
+/** Etiquetas que toda loja já tem. Os ícones ficam em etiquetas.tsx. */
 export const ROTULO_TAG: Record<Tag, string> = {
-  vegetariano: "Vegetariano",
-  sem_lactose: "Sem lactose",
-  picante: "Picante",
   mais_pedido: "Mais pedido",
   novo: "Novo",
+  vegetariano: "Vegetariano",
+  vegano: "Vegano",
+  picante: "Picante",
+  sem_lactose: "Sem lactose",
+  sem_gluten: "Sem glúten",
+  contem_gluten: "Contém glúten",
+  contem_lactose: "Contém lactose",
+  contem_ovo: "Contém ovo",
+  contem_castanhas: "Contém castanhas ou amendoim",
+  frutos_do_mar: "Frutos do mar",
+  contem_soja: "Contém soja",
 };
 
 export const ROTULO_STATUS: Record<StatusPedido, string> = {

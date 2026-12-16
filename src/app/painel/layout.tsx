@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BarChart3, Bike, ChevronLeft, ClipboardList, Crown, ExternalLink, FileUp, Loader2, Lock, LogOut,
+  Armchair, BarChart3, Bike, ChevronLeft, ClipboardList, Crown, ExternalLink, FileUp, Loader2, Lock, LogOut,
   Moon, Palette, Plug, QrCode, Search, Settings, Sun, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
 import { usePlano } from "@/components/plano";
@@ -22,11 +22,12 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
     titulo: "Menu",
     itens: [
       { href: "/painel", t: "Pedidos", icone: ClipboardList, pro: true },
-      { href: "/painel/dashboard", t: "Dashboard", icone: BarChart3, pro: true },
+      { href: "/painel/dashboard", t: "Dashboard", icone: BarChart3 },
       { href: "/painel/entregas", t: "Entregas", icone: Bike, pro: true },
       { href: "/painel/cardapio", t: "Cardápio", icone: UtensilsCrossed },
+      { href: "/painel/link", t: "Link e QR code", icone: QrCode },
       { href: "/painel/importar", t: "Importar", icone: FileUp },
-      { href: "/painel/mesas", t: "Mesas e QR", icone: QrCode },
+      { href: "/painel/mesas", t: "Mesas", icone: Armchair, pro: true },
     ],
   },
   {

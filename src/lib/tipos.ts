@@ -1,6 +1,8 @@
 import type { Ciclo, Plano } from "./planos";
 
-export type Tag = "vegetariano" | "sem_lactose" | "picante" | "mais_pedido" | "novo";
+/** Etiqueta do prato: id de uma padrão (ROTULO_TAG) ou de uma que a loja criou. */
+export type Tag = string;
+export type Etiqueta = { id: string; nome: string; icone: string };
 
 export type Opcao = { id: string; nome: string; preco: number };
 
@@ -61,6 +63,8 @@ export type Loja = {
   mesas: number;
   /** Cliente monta a sacola e envia o pedido pelo cardápio (só no Pro). Desligado = cardápio só para ver. */
   pedidosOnline: boolean;
+  /** etiquetas criadas pela loja (as padrão não ficam aqui) */
+  etiquetas?: Etiqueta[];
 };
 
 export type Escolha = { grupoId: string; opcaoId: string; nome: string; preco: number; qtd: number };

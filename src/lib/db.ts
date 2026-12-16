@@ -45,6 +45,21 @@ create table if not exists avisos_pro (
   email text not null,
   em timestamptz not null default now()
 );
+create table if not exists imagens (
+  id text primary key,
+  loja_id int not null references lojas on delete cascade,
+  tipo text not null,
+  dados bytea not null,
+  criado_em timestamptz not null default now()
+);
+create table if not exists acessos (
+  loja_id int not null references lojas on delete cascade,
+  dia date not null,
+  visitante text not null,
+  mesa boolean not null default false,
+  n int not null default 1,
+  primary key (loja_id, dia, visitante)
+);
 create table if not exists logs (
   id serial primary key,
   loja_id int not null references lojas on delete cascade,

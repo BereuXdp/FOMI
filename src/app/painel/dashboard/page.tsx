@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SeloPro, usePlano } from "@/components/plano";
 import { brl } from "@/lib/formato";
+import { useAoVivo } from "@/lib/api";
 import { useLoja } from "@/lib/store";
 import type { Pedido, Produto } from "@/lib/tipos";
 
@@ -22,6 +23,7 @@ function exemplo(produtos: Produto[]): Venda[] {
   const horas = pesoHora.flatMap((p, h) => Array(p).fill(h));
   const telefones = Array.from({ length: 140 }, (_, i) => `119${String(10000000 + i * 7919).slice(0, 8)}`);
   const ativos = produtos.filter((p) => p.disponivel);
+  if (!ativos.length) return [];
   const hoje = inicioDoDia(Date.now());
   const vendas: Venda[] = [];
   for (let d = 29; d >= 0; d--) {
@@ -73,8 +75,8 @@ export default function Dashboard() {
     <div className="mx-auto max-w-5xl space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display flex items-center gap-2 text-3xl font-extrabold">Dashboard {!pro && <SeloPro />}</h1>
-          <p className="text-suave">Como a loja está vendendo.</p>
+          <h1 className="font-display text-3xl font-extrabold">Dashboard</h1>
+          <p className="text-suave">Quem está abrindo o seu cardápio{pro ? " e como a loja está vendendo" : ""}.</p>
         </div>
         {pro && (
           <div className="flex rounded-full bg-white p-1 text-sm font-semibold shadow-sm" role="tablist">
@@ -85,7 +87,9 @@ export default function Dashboard() {
         )}
       </header>
 
-      {usandoExemplo && (
+      <Acessos />
+
+      {pro && usandoExemplo && (
         <p className="flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800">
           <Info className="size-4 shrink-0" /> Dados de exemplo, simulados. Quando a loja tiver pedidos de verdade, os números passam a ser os seus.
         </p>
@@ -95,10 +99,7 @@ export default function Dashboard() {
         <Completo vendas={noPeriodo} periodo={periodo} desde={desde} soma={soma} />
       ) : (
         <>
-          <section className="grid gap-3 sm:grid-cols-2">
-            <Numero rotulo="Pedidos hoje" valor={String(deHoje.length)} />
-            <Numero rotulo="Vendido hoje" valor={brl(soma(deHoje))} />
-          </section>
+          <h2 className="flex items-center gap-2 pt-2 text-xl font-extrabold">Vendas <SeloPro /></h2>
           <div className="relative">
             <div aria-hidden className="pointer-events-none select-none blur-[6px]">
               <Completo vendas={vendas.filter((v) => v.criadoEm >= hoje - 6 * DIA)} periodo="7" desde={hoje - 6 * DIA} soma={soma} />
@@ -205,6 +206,41 @@ function Completo({ vendas, periodo, desde, soma }: { vendas: Venda[]; periodo: 
         </div>
       </section>
     </div>
+  );
+}
+
+type DiaAcessos = { dia: string; aberturas: number; pessoas: number; mesa: number };
+
+/** Aberturas do cardápio (cada vez que alguém abre) e pessoas (cada celular conta uma vez por dia). */
+function Acessos() {
+  const { dados, erro } = useAoVivo<{ dias: DiaAcessos[]; pessoas30: number }>("/api/painel/acessos", 60_000);
+  if (erro) return <p className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">Não consegui carregar os acessos: {erro.message}</p>;
+  if (!dados) return <section className="h-64 animate-pulse rounded-3xl bg-white" />;
+  const { dias, pessoas30 } = dados;
+  const hoje = dias[dias.length - 1];
+  const ult7 = dias.slice(-7);
+  const soma = (ds: DiaAcessos[], k: "aberturas" | "pessoas") => ds.reduce((s, d) => s + d[k], 0);
+  const rotulo = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+  const nada = !soma(dias, "aberturas");
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-extrabold">Acessos ao cardápio</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Numero rotulo="Pessoas hoje" valor={String(hoje.pessoas)} />
+        <Numero rotulo="Pessoas em 7 dias" valor={String(soma(ult7, "pessoas"))} />
+        <Numero rotulo="Pessoas em 30 dias" valor={String(pessoas30)} />
+        <Numero rotulo="Aberturas em 30 dias" valor={String(soma(dias, "aberturas"))} />
+      </div>
+      <div className="rounded-3xl bg-white p-5 shadow-sm">
+        <p className="font-bold">Pessoas por dia</p>
+        <p className="text-sm text-suave">Últimos 30 dias. Cada celular conta uma vez por dia; você mesmo, logado no painel, não conta.</p>
+        {nada ? (
+          <p className="mt-4 rounded-2xl bg-fundo p-4 text-sm text-suave">Ninguém abriu o cardápio ainda. Copie o link em <Link href="/painel/link" className="font-semibold text-tinta underline">Link e QR code</Link> e mande para os clientes.</p>
+        ) : (
+          <Barras dados={dias.map((d) => ({ rotulo: d.dia.slice(8), valor: d.pessoas, dica: `${rotulo(d.dia)} · ${d.aberturas} aberturas` }))} formato={(n) => `${n} pessoa${n === 1 ? "" : "s"}`} altura="h-40" />
+        )}
+      </div>
+    </section>
   );
 }
 

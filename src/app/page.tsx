@@ -23,7 +23,7 @@ const TOMATE = "#FF5B35";
 const FAIXA = ["Cardápio grátis", "QR code na mesa", "Pratos em tela cheia", "Importa PDF e planilha", "Pedido em grupo no Pro", "Sem comissão"];
 
 const PERGUNTAS = [
-  { p: "É grátis mesmo?", r: "Sim. O plano Grátis não tem prazo e não pede cartão. Você publica o cardápio, gera os QR codes das mesas e o cliente vê pratos, fotos e preços pelo celular." },
+  { p: "É grátis mesmo?", r: "Sim. O plano Grátis não tem prazo e não pede cartão. Você publica o cardápio, gera o QR code e o cliente vê pratos, fotos e preços pelo celular." },
   { p: "Dá para receber pedidos pelo cardápio?", r: "Em breve, no Pro: o cliente vai montar a sacola, pedir em grupo e acompanhar o pedido. Por enquanto o cardápio é para consulta, e o pedido é feito com o atendente." },
   { p: "Vocês cobram comissão por pedido?", r: "Não. O Pro é uma mensalidade fixa e nenhum pedido paga comissão." },
   { p: "Meu cliente precisa baixar aplicativo?", r: "Não. O cardápio abre no navegador do celular, por link ou QR code." },

@@ -21,7 +21,9 @@ export const COMPARATIVO: { grupo: string; itens: { t: string; gratis: boolean |
     itens: [
       { t: "Cardápio digital com a cara da sua marca", gratis: true, pro: true },
       { t: "Importar cardápio de PDF, planilha, Word ou texto", gratis: true, pro: true },
-      { t: "QR code por mesa", gratis: true, pro: true },
+      { t: "Link e QR code do cardápio, com o final do link que você quiser", gratis: true, pro: true },
+      { t: "Etiquetas com ícone (alérgenos, vegano, picante…)", gratis: true, pro: true },
+      { t: "Quantas pessoas abriram o cardápio", gratis: true, pro: true },
       { t: "Modo reels para ver os pratos", gratis: true, pro: true },
       { t: "Assistente que tira dúvidas e recomenda pratos", gratis: true, pro: true },
     ],
@@ -31,6 +33,7 @@ export const COMPARATIVO: { grupo: string; itens: { t: string; gratis: boolean |
     itens: [
       { t: "Pedidos pelo cardápio, sem comissão", gratis: false, pro: true },
       { t: "Pedido em grupo com conta dividida", gratis: false, pro: true },
+      { t: "QR code por mesa: o pedido chega dizendo a mesa", gratis: false, pro: true },
       { t: "Monta pra mim", gratis: false, pro: true },
       { t: "Quadro de pedidos com aviso sonoro", gratis: false, pro: true },
       { t: "Cliente acompanha o pedido pelo celular", gratis: false, pro: true },
@@ -65,6 +68,7 @@ export const COMPARATIVO: { grupo: string; itens: { t: string; gratis: boolean |
 
 /** Recursos pagos, com o texto que aparece na tela de "assine o Pro". */
 export const RECURSOS_PRO = {
+  mesas: { titulo: "QR code por mesa", texto: "Um QR code para cada mesa: o pedido chega no painel dizendo de qual mesa veio. Vem junto com os pedidos pelo cardápio. Por enquanto, use o QR code do cardápio em Link e QR code." },
   pedidos: { titulo: "Pedidos pelo cardápio", texto: "O cliente monta a sacola e envia o pedido pelo cardápio, no delivery, na retirada ou na mesa. Vem junto o pedido em grupo, o Monta pra mim e o quadro de pedidos com aviso sonoro." },
   dashboard: { titulo: "Dashboard completo", texto: "Veja quanto vendeu na semana e no mês, o que mais sai, os horários de pico e quem volta a pedir." },
   entregas: { titulo: "Entregas com mapa", texto: "Veja cada motoboy no mapa, despache pedidos e deixe o cliente acompanhar a entrega chegando." },

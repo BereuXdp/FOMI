@@ -77,7 +77,7 @@ export default function Importar() {
   // ------------------------------------------------------------------ revisão
   if (linhas?.length)
     return (
-      <div className="space-y-5">
+      <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-3xl font-extrabold">Revise antes de importar</h1>
@@ -158,11 +158,13 @@ export default function Importar() {
   );
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
+    <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="lg:col-span-2">
         <h1 className="font-display text-3xl font-extrabold">Importar cardápio</h1>
         <p className="text-suave">Traga o cardápio que você já tem. Você revisa tudo antes de publicar.</p>
       </div>
+
+      <div className="min-w-0 space-y-6">
 
       <div className="flex flex-wrap gap-2">
         <Aba v="arquivo" icone={FileUp} t="Arquivo" />
@@ -201,19 +203,6 @@ export default function Importar() {
             accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json"
             onChange={(e) => { arquivo(e.target.files?.[0]); e.target.value = ""; }}
           />
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              { i: FileSpreadsheet, t: "Planilha", d: "Reconhece as colunas sozinho, mesmo sem cabeçalho. Cada aba pode ser uma categoria. Colunas de tamanho (P/M/G) viram opções." },
-              { i: FileText, t: "PDF", d: "Lê o texto do PDF do cardápio. PDF escaneado (foto) não é aceito." },
-              { i: ClipboardPaste, t: "Word ou texto", d: "Mande o arquivo do Word ou cole o cardápio que você já usa no WhatsApp ou no Instagram." },
-            ].map(({ i: I, t, d }) => (
-              <div key={t} className="rounded-2xl bg-white p-4 shadow-sm">
-                <I className="size-5 text-[#E8590C]" />
-                <p className="mt-2 font-bold">{t}</p>
-                <p className="text-sm text-suave">{d}</p>
-              </div>
-            ))}
-          </div>
         </>
       )}
 
@@ -243,11 +232,27 @@ export default function Importar() {
       )}
 
       {erro && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{erro}</p>}
-
-      <div className="flex flex-wrap gap-3 border-t border-linha pt-5 text-sm">
-        <button onClick={() => baixarModelo()} className="flex items-center gap-2 rounded-full border border-linha bg-white px-4 py-2 font-semibold"><Download className="size-4" /> Baixar planilha modelo</button>
-        <button onClick={baixarBackup} className="flex items-center gap-2 rounded-full border border-linha bg-white px-4 py-2 font-semibold"><Download className="size-4" /> Baixar backup do meu cardápio</button>
       </div>
+
+      <aside className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            {[
+              { i: FileSpreadsheet, t: "Planilha", d: "Reconhece as colunas sozinho, mesmo sem cabeçalho. Cada aba pode ser uma categoria. Colunas de tamanho (P/M/G) viram opções." },
+              { i: FileText, t: "PDF", d: "Lê o texto do PDF do cardápio. PDF escaneado (foto) não é aceito." },
+              { i: ClipboardPaste, t: "Word ou texto", d: "Mande o arquivo do Word ou cole o cardápio que você já usa no WhatsApp ou no Instagram." },
+            ].map(({ i: I, t, d }) => (
+              <div key={t} className="rounded-2xl bg-white p-4 shadow-sm">
+                <I className="size-5 text-[#E8590C]" />
+                <p className="mt-2 font-bold">{t}</p>
+                <p className="text-sm text-suave">{d}</p>
+              </div>
+            ))}
+          </div>
+        <div className="grid gap-2 text-sm">
+          <button onClick={() => baixarModelo()} className="flex items-center justify-center gap-2 rounded-full border border-linha bg-white px-4 py-2.5 font-semibold"><Download className="size-4" /> Baixar planilha modelo</button>
+          <button onClick={baixarBackup} className="flex items-center justify-center gap-2 rounded-full border border-linha bg-white px-4 py-2.5 font-semibold"><Download className="size-4" /> Baixar backup do meu cardápio</button>
+        </div>
+      </aside>
       {dialogo}
     </div>
   );

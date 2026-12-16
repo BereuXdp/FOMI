@@ -6,7 +6,7 @@ import { useState } from "react";
 import { brl } from "@/lib/formato";
 import { COMPARATIVO, PRECO_PRO, type Ciclo } from "@/lib/planos";
 
-const GRATIS = ["Cardápio digital com a sua marca", "Importa PDF, planilha e texto", "QR code por mesa", "Pratos em tela cheia (modo reels)", "Assistente que tira dúvidas", "Link direto para cada prato"];
+const GRATIS = ["Cardápio digital com a sua marca", "Importa PDF, planilha e texto", "Link e QR code do cardápio", "Pratos em tela cheia (modo reels)", "Assistente que tira dúvidas", "Link direto para cada prato"];
 const PRO = ["Tudo do Grátis", "Pedidos pelo cardápio, sem comissão", "Pedido em grupo e conta dividida", "Dashboard de vendas", "Entregas com mapa e app do entregador", "iFood, webhook e API", "Cardápio sem o selo do sistema"];
 
 export function Precos() {

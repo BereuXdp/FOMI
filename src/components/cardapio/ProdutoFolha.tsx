@@ -4,7 +4,8 @@ import { Check, MessageCircle, Utensils } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Foto } from "@/components/Foto";
 import { BotaoFechar, Contador, Folha, estiloInput } from "@/components/ui";
-import { ROTULO_TAG, brl, novoId } from "@/lib/formato";
+import { brl, novoId } from "@/lib/formato";
+import { NomeEtiqueta } from "@/lib/etiquetas";
 import type { Escolha, GrupoComplemento, ItemCarrinho, Produto } from "@/lib/tipos";
 
 export function ProdutoFolha({
@@ -72,7 +73,7 @@ function Conteudo({ produto, fechar, adicionar, textoBotao, perguntar }: { produ
             {produto.precoAntigo && <span className="text-sm text-suave line-through">{brl(produto.precoAntigo)}</span>}
             {produto.serve > 1 && <span className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold">Serve {produto.serve}</span>}
             {produto.tags.map((t) => (
-              <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold">{ROTULO_TAG[t]}</span>
+              <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold"><NomeEtiqueta id={t} /></span>
             ))}
           </div>
           {perguntar && (
@@ -169,7 +170,7 @@ function SoVer({ produto, fechar, perguntar, linkWhats }: { produto: Produto; fe
             <span className="text-lg font-bold">{brl(produto.preco)}</span>
             {produto.precoAntigo && <span className="text-sm text-suave line-through">{brl(produto.precoAntigo)}</span>}
             {produto.serve > 1 && <span className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold">Serve {produto.serve}</span>}
-            {produto.tags.map((t) => <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold">{ROTULO_TAG[t]}</span>)}
+            {produto.tags.map((t) => <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold"><NomeEtiqueta id={t} /></span>)}
           </div>
           {perguntar && (
             <button onClick={() => { fechar(); perguntar(produto); }} className="text-cor flex items-center gap-1.5 pt-1 text-sm font-bold">
