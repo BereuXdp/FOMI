@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Foto } from "@/components/Foto";
 import { Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
 import { LinkCompacto } from "@/components/LinkCardapio";
+import { PrimeirosPassos } from "@/components/PrimeirosPassos";
 import { ICONES, Icone, etiquetasDa, type NomeIcone } from "@/lib/etiquetas";
 import { brl, novoId } from "@/lib/formato";
 import { useEnvioImagem } from "@/lib/imagem";
@@ -50,6 +51,7 @@ export default function GerenciarCardapio() {
         </div>
       </div>
 
+      <PrimeirosPassos />
       <LinkCompacto />
 
       {!categorias.length && (

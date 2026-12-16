@@ -267,3 +267,16 @@ export function paraProdutos(linhas: LinhaImportada[]): { categorias: Categoria[
     });
   return { categorias: [...cats.values()], produtos };
 }
+
+const limpo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Prato cujo nome bate com o nome do arquivo (igual, ou um contém o outro; o mais parecido ganha). */
+export function casarFoto(arquivo: string, linhas: LinhaImportada[]) {
+  const n = limpo(arquivo.replace(/\.[^.]+$/, ""));
+  if (!n) return undefined;
+  const iguais = linhas.find((l) => limpo(l.nome) === n);
+  if (iguais) return iguais;
+  return linhas
+    .filter((l) => { const x = limpo(l.nome); return x.length >= 3 && (n.includes(x) || x.includes(n)); })
+    .sort((a, b) => Math.abs(limpo(a.nome).length - n.length) - Math.abs(limpo(b.nome).length - n.length))[0];
+}

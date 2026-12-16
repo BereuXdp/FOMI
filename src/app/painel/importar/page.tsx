@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, Link2, Loader2, Trash2 } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Link2, Loader2, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { estiloInput, useDialogo } from "@/components/ui";
 import { brl } from "@/lib/formato";
-import { type LinhaImportada, paraProdutos } from "@/lib/importar";
+import { enviarImagem } from "@/lib/imagem";
+import { type LinhaImportada, casarFoto, paraProdutos } from "@/lib/importar";
 import { baixarModelo, lerArquivo, lerGoogleSheets, lerTextoColado } from "@/lib/leitores";
 import { useLoja } from "@/lib/store";
 
@@ -25,6 +26,9 @@ export default function Importar() {
   const [arrastando, setArrastando] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { confirmar: confirmarDialogo, dialogo } = useDialogo();
+  const [enviando, setEnviando] = useState<Record<string, boolean>>({});
+  const [avisoFotos, setAvisoFotos] = useState("");
+  const subindo = Object.values(enviando).filter(Boolean).length;
 
   const rodar = async (fn: () => Promise<LinhaImportada[] | void>) => {
     setErro(""); setStatus({ t: "Lendo…" });
@@ -58,6 +62,34 @@ export default function Importar() {
 
   const m = (id: string, x: Partial<LinhaImportada>) => setLinhas((ls) => ls!.map((l) => (l.id === id ? { ...l, ...x } : l)));
   const incluidas = linhas?.filter((l) => l.incluir) ?? [];
+
+  /** Sobe a foto para o servidor e liga ao produto da linha. */
+  const fotoDe = async (id: string, f?: File) => {
+    if (!f) return;
+    setEnviando((e) => ({ ...e, [id]: true }));
+    try {
+      const url = await enviarImagem(f, 900);
+      m(id, { foto: url });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não consegui enviar a foto.");
+    }
+    setEnviando((e) => ({ ...e, [id]: false }));
+  };
+
+  /** Várias fotos de uma vez: cada arquivo vai para o prato com o mesmo nome (bacon-duplo.jpg → Bacon Duplo). */
+  const variasFotos = async (lista: FileList | null) => {
+    if (!lista?.length || !linhas) return;
+    const usados = new Set<string>();
+    const pares: [string, File][] = [];
+    const sobra: string[] = [];
+    for (const f of [...lista]) {
+      const alvo = casarFoto(f.name, linhas.filter((l) => !usados.has(l.id)));
+      if (alvo) { usados.add(alvo.id); pares.push([alvo.id, f]); } else sobra.push(f.name);
+    }
+    setAvisoFotos(`${pares.length} foto${pares.length === 1 ? "" : "s"} ligada${pares.length === 1 ? "" : "s"} aos pratos.${sobra.length ? ` Não achei o prato de: ${sobra.join(", ")}. Coloque essas pelo botão da linha.` : ""}`);
+    // 3 de cada vez para não travar a internet do celular
+    for (let i = 0; i < pares.length; i += 3) await Promise.all(pares.slice(i, i + 3).map(([id, f]) => fotoDe(id, f)));
+  };
   const semPreco = incluidas.filter((l) => !l.preco).length;
   const catsNovas = [...new Set(incluidas.map((l) => l.categoria))];
 
@@ -83,8 +115,20 @@ export default function Importar() {
             <h1 className="font-display text-3xl font-extrabold">Revise antes de importar</h1>
             <p className="text-suave">{incluidas.length} produtos em {catsNovas.length} categorias. Clique em qualquer campo para corrigir.</p>
           </div>
-          <button onClick={() => { setLinhas(null); setBruto(""); }} className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Começar de novo</button>
+          <div className="flex flex-wrap gap-2">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full bg-tinta px-4 py-2 text-sm font-semibold text-white">
+              <Images className="size-4" /> Adicionar várias fotos
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { variasFotos(e.target.files); e.target.value = ""; }} />
+            </label>
+            <button onClick={() => { setLinhas(null); setBruto(""); setAvisoFotos(""); }} className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Começar de novo</button>
+          </div>
         </div>
+
+        <p className="rounded-2xl bg-white px-4 py-3 text-sm text-suave shadow-sm">
+          <b className="text-tinta">Fotos:</b> clique no quadrado ao lado de cada prato, ou use <b className="text-tinta">Adicionar várias fotos</b> e escolha todas de uma vez.
+          Se o arquivo tiver o nome do prato (ex.: <code>bacon-duplo.jpg</code>), ele vai sozinho para o prato certo.
+          {avisoFotos && <span className="mt-1 block font-semibold text-tinta">{avisoFotos}</span>}
+        </p>
 
         {semPreco > 0 && (
           <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -97,6 +141,7 @@ export default function Importar() {
             <thead className="border-b border-linha text-left text-xs uppercase text-suave">
               <tr>
                 <th className="w-10 p-3"><input type="checkbox" checked={incluidas.length === linhas.length} onChange={(e) => setLinhas(linhas.map((l) => ({ ...l, incluir: e.target.checked })))} aria-label="Marcar todos" /></th>
+                <th className="w-16 p-3">Foto</th>
                 <th className="w-24 p-3">Código</th>
                 <th className="p-3">Categoria</th>
                 <th className="p-3">Nome</th>
@@ -109,6 +154,17 @@ export default function Importar() {
               {linhas.map((l) => (
                 <tr key={l.id} className={l.incluir ? "" : "opacity-40"}>
                   <td className="p-3"><input type="checkbox" checked={l.incluir} onChange={() => m(l.id, { incluir: !l.incluir })} aria-label={`Incluir ${l.nome}`} /></td>
+                  <td className="p-1.5">
+                    <div className="relative size-12">
+                      <label className="grid size-12 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-linha hover:border-tinta" title="Escolher foto">
+                        {enviando[l.id] ? <Loader2 className="size-4 animate-spin text-suave" /> : l.foto ? <img src={l.foto} alt="" className="size-full object-cover" /> : <ImagePlus className="size-4 text-suave" />}
+                        <input type="file" accept="image/*" className="sr-only" aria-label={`Foto de ${l.nome}`} onChange={(e) => { fotoDe(l.id, e.target.files?.[0]); e.target.value = ""; }} />
+                      </label>
+                      {l.foto && !enviando[l.id] && (
+                        <button onClick={() => m(l.id, { foto: undefined })} aria-label={`Tirar a foto de ${l.nome}`} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-tinta text-white"><X className="size-3" /></button>
+                      )}
+                    </div>
+                  </td>
                   <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 font-mono text-xs tabular-nums hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.codigo} placeholder="—" aria-label={`Código de ${l.nome}`} onChange={(e) => m(l.id, { codigo: e.target.value })} /></td>
                   <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.categoria} onChange={(e) => m(l.id, { categoria: e.target.value })} /></td>
                   <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 font-semibold hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.nome} onChange={(e) => m(l.id, { nome: e.target.value })} /></td>
@@ -143,8 +199,9 @@ export default function Importar() {
               <button key={v} onClick={() => setModo(v)} className={`rounded-full px-3 py-1.5 font-semibold ${modo === v ? "bg-white text-tinta" : ""}`}>{t}</button>
             ))}
           </div>
-          <button onClick={confirmar} disabled={!incluidas.length} className="ml-auto rounded-2xl bg-[#E8590C] px-6 py-3 font-bold disabled:opacity-40">
-            Importar {incluidas.length} produtos
+          {subindo > 0 && <span className="ml-auto flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Enviando {subindo} foto{subindo === 1 ? "" : "s"}…</span>}
+          <button onClick={confirmar} disabled={!incluidas.length || subindo > 0} className={`${subindo ? "" : "ml-auto"} rounded-2xl bg-[#E8590C] px-6 py-3 font-bold disabled:opacity-40`}>
+            Importar {incluidas.length} produtos{incluidas.some((l) => l.foto) ? ` (${incluidas.filter((l) => l.foto).length} com foto)` : ""}
           </button>
         </div>
       </div>
@@ -257,3 +314,4 @@ export default function Importar() {
     </div>
   );
 }
+

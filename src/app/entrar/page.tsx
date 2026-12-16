@@ -25,6 +25,7 @@ function Entrar() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [senha2, setSenha2] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const saiu = params.get("saiu") === "1";
@@ -46,6 +47,7 @@ function Entrar() {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErro("Digite um e-mail válido.");
     if (senha.length < 6) return setErro("A senha precisa ter pelo menos 6 caracteres.");
+    if (modo === "criar" && senha2 !== senha) return setErro("As duas senhas não são iguais.");
     if (modo === "criar" && whatsapp.replace(/\D/g, "").length < 10) return setErro("Digite o seu WhatsApp com DDD.");
     ir(modo);
   };
@@ -81,6 +83,13 @@ function Entrar() {
               <span className="mb-1.5 block text-sm font-semibold">Senha</span>
               <input type="password" autoComplete={modo === "entrar" ? "current-password" : "new-password"} value={senha} onChange={(e) => setSenha(e.target.value)} className={campo} placeholder="Pelo menos 6 caracteres" />
             </label>
+            {modo === "criar" && (
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold">Confirme a senha</span>
+                <input type="password" autoComplete="new-password" value={senha2} onChange={(e) => setSenha2(e.target.value)} className={campo} placeholder="Digite a senha de novo" />
+                {senha2 && senha2 !== senha && <span className="mt-1.5 block text-xs font-semibold text-red-600">As senhas ainda não são iguais.</span>}
+              </label>
+            )}
             {modo === "criar" && (
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold">WhatsApp</span>

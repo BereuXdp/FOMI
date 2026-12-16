@@ -6,8 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import QR from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Foto } from "@/components/Foto";
+import { FomiLogo } from "@/components/Logo";
 import { TemaLoja } from "@/components/TemaLoja";
-import { MARCA } from "@/lib/marca";
 import { usePlano, usePodePedir } from "@/components/plano";
 import { Avatar, Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
 import { brl, novoId, somaItens } from "@/lib/formato";
@@ -22,7 +22,8 @@ import { ProdutoFolha } from "./ProdutoFolha";
 import { Reels, useFavoritos } from "./Reels";
 import { Sacola } from "./Sacola";
 
-/** Conta a abertura do cardápio no dashboard da loja (um id por navegador, para contar pessoas). */
+const avisarPrevia = () => window.parent.postMessage({ tipo: "fomi-previa-pronta" }, location.origin);
+
 /** Conta a abertura do cardápio, ou de um prato (`produto`), para o dashboard do dono. */
 function contarAcesso(slug: string, produto?: string) {
   let visitante = localStorage.getItem("fomi-visitante");
@@ -36,9 +37,19 @@ export function Cardapio({ slug }: { slug: string }) {
   useEffect(() => {
     abrirLoja(slug).then(() => {
       setEstado("ok");
+      if (window.parent !== window) return avisarPrevia();
       contarAcesso(slug);
     }, () => setEstado("faltou"));
   }, [slug]);
+  // dentro da prévia do painel (Personalizar): mostra o rascunho que o painel manda
+  useEffect(() => {
+    if (window.parent === window) return;
+    const ouvir = (e: MessageEvent) => {
+      if (e.origin === location.origin && e.source === window.parent && e.data?.tipo === "fomi-previa") useLoja.setState({ loja: e.data.loja });
+    };
+    addEventListener("message", ouvir);
+    return () => removeEventListener("message", ouvir);
+  }, []);
   if (estado === "carregando") return <div className="min-h-dvh" />;
   if (estado === "faltou")
     return (
@@ -382,7 +393,7 @@ function Tela() {
           {loja.horario} · <Link href="/painel" className="underline">Sou o dono</Link>
           {!pro && (
             <Link href="/" className="mx-auto mt-4 flex w-fit items-center gap-1.5 rounded-full border border-linha bg-white px-3 py-1.5 font-semibold text-[#1a1a1a]">
-              Feito com <b>{MARCA.nome}</b> · crie o seu grátis
+              Feito com <FomiLogo tamanho={18} /> · crie o seu grátis
             </Link>
           )}
         </footer>

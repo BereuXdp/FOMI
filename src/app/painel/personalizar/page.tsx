@@ -1,12 +1,14 @@
 "use client";
 
-import { ImagePlus, Monitor, Smartphone } from "lucide-react";
-import { useState } from "react";
+import { Check, ImagePlus, Monitor, Smartphone } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Campo, estiloInput } from "@/components/ui";
 import { useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
 import { DIAS, resumoHorario } from "@/lib/horario";
-import type { Horarios, Recursos, Tema, Turno } from "@/lib/tipos";
+import type { Horarios, Loja, Recursos, Tema, Turno } from "@/lib/tipos";
+
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const CORES = ["#E8590C", "#E03131", "#C2255C", "#9C36B5", "#1971C2", "#0C8599", "#2F9E44", "#5C940D", "#E67700", "#1A1A1A"];
 
@@ -32,7 +34,48 @@ return (
 export default function Personalizar() {
   const logo = useEnvioImagem();
   const capa = useEnvioImagem();
-  const { loja, salvarLoja } = useLoja();
+  // as mudanças ficam num rascunho, aparecem na prévia na hora e só vão para o cardápio no Salvar
+  const { loja: salva, salvarLoja: gravar } = useLoja();
+  const [inicio, setInicio] = useState(salva);
+  const [loja, setLoja] = useState(salva);
+  const [versao, setVersao] = useState(0);
+  const [salvou, setSalvou] = useState(false);
+  const salvarLoja = (x: Partial<Loja>) => { setSalvou(false); setLoja((l) => ({ ...l, ...x })); };
+  const chaves = (a: Loja, b: Loja) => [...new Set([...Object.keys(a), ...Object.keys(b)])] as (keyof Loja)[];
+  const editados = chaves(loja, inicio).filter((k) => !igual(loja[k], inicio[k]));
+  // mudou fora daqui (ex.: botão "Loja aberta"): entra no rascunho sem apagar o que está sendo editado
+  useEffect(() => {
+    setLoja((l) => {
+      const n = { ...salva } as Record<string, unknown>;
+      for (const k of chaves(l, inicio)) if (!igual(l[k], inicio[k])) n[k] = l[k];
+      return n as Loja;
+    });
+    setInicio(salva);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [salva]);
+  const salvar = () => {
+    gravar(Object.fromEntries(editados.map((k) => [k, loja[k]])) as Partial<Loja>);
+    setSalvou(true);
+  };
+  const descartar = () => { setLoja(inicio); setVersao((v) => v + 1); };
+
+  // a prévia é o cardápio de verdade num iframe: recebe o rascunho por mensagem
+  const previa = useRef<HTMLIFrameElement>(null);
+  const mandar = () => previa.current?.contentWindow?.postMessage({ tipo: "fomi-previa", loja }, location.origin);
+  useEffect(mandar);
+  useEffect(() => {
+    const pronta = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.tipo === "fomi-previa-pronta") mandar(); };
+    addEventListener("message", pronta);
+    return () => removeEventListener("message", pronta);
+  });
+  // fechar a página com mudança por salvar: o navegador pergunta
+  useEffect(() => {
+    if (!editados.length) return;
+    const segurar = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", segurar);
+    return () => removeEventListener("beforeunload", segurar);
+  }, [editados.length]);
+
   const [tela, setTela] = useState<"celular" | "pc">("celular");
   const tema = (t: Partial<Tema>) => salvarLoja({ tema: { ...loja.tema, ...t } });
   const recurso = (r: keyof Recursos) => salvarLoja({ recursos: { ...loja.recursos, [r]: !loja.recursos[r] } });
@@ -43,9 +86,10 @@ export default function Personalizar() {
       <div className="space-y-5">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Personalizar</h1>
-          <p className="text-suave">Tudo muda na hora na prévia ao lado.</p>
+          <p className="text-suave">Mude o que quiser e veja na prévia ao lado. Só vai para o cardápio quando você clicar em Salvar.</p>
         </div>
 
+        <div key={versao} className="space-y-5">
         <Bloco titulo="Marca">
           <div className="flex gap-4">
             <label className="relative grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl text-4xl" style={{ background: loja.cor }}>
@@ -123,11 +167,20 @@ export default function Personalizar() {
             <Campo rotulo="Taxa de entrega (R$)"><input inputMode="decimal" className={estiloInput} defaultValue={loja.taxaEntrega} onChange={(e) => salvarLoja({ taxaEntrega: num(e.target.value) })} /></Campo>
             <Campo rotulo="Pedido mínimo (R$)"><input inputMode="decimal" className={estiloInput} defaultValue={loja.pedidoMinimo} onChange={(e) => salvarLoja({ pedidoMinimo: num(e.target.value) })} /></Campo>
           </div>
-          <HorarioSemana />
+          <HorarioSemana loja={loja} salvarLoja={salvarLoja} />
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={loja.aceitaRetirada} onChange={() => salvarLoja({ aceitaRetirada: !loja.aceitaRetirada })} /> Aceita retirada no local
           </label>
         </Bloco>
+        </div>
+
+        <div className={`sticky bottom-4 z-20 flex flex-wrap items-center gap-3 rounded-3xl p-4 shadow-xl transition ${editados.length ? "bg-tinta text-white" : "bg-white"}`}>
+          <p className="flex-1 text-sm font-semibold">
+            {editados.length ? "Você tem mudanças que ainda não estão no cardápio." : salvou ? <span className="flex items-center gap-1.5 text-green-700"><Check className="size-4" /> Salvo. Já está no cardápio.</span> : "Nenhuma mudança por salvar."}
+          </p>
+          {editados.length > 0 && <button onClick={descartar} className="rounded-2xl px-4 py-2.5 text-sm font-semibold text-white/80 hover:text-white">Descartar</button>}
+          <button onClick={salvar} disabled={!editados.length || logo.enviando || capa.enviando} className="rounded-2xl bg-[#E8590C] px-6 py-2.5 font-bold text-white disabled:bg-fundo disabled:text-suave">Salvar</button>
+        </div>
       </div>
 
       <div className="xl:sticky xl:top-8 xl:h-[calc(100dvh-4rem)]">
@@ -136,7 +189,7 @@ export default function Personalizar() {
           <button onClick={() => setTela("pc")} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${tela === "pc" ? "bg-tinta text-white" : "bg-white"}`}><Monitor className="size-4" /> Computador</button>
         </div>
         <div className={`mx-auto overflow-hidden border-8 border-tinta bg-white shadow-xl ${tela === "celular" ? "h-[720px] max-h-[calc(100%-3rem)] w-[375px] rounded-[2.5rem]" : "h-[600px] w-full rounded-2xl"}`}>
-          <iframe src={`/loja/${loja.slug}`} title="Prévia do cardápio" className="size-full" />
+          <iframe ref={previa} src={`/loja/${loja.slug}`} title="Prévia do cardápio" className="size-full" />
         </div>
       </div>
     </div>
@@ -146,8 +199,7 @@ export default function Personalizar() {
 const ORDEM = [1, 2, 3, 4, 5, 6, 0]; // segunda primeiro
 
 /** Horário de funcionamento por dia da semana; liga o abrir e fechar sozinho. */
-function HorarioSemana() {
-  const { loja, salvarLoja } = useLoja();
+function HorarioSemana({ loja, salvarLoja }: { loja: Loja; salvarLoja: (x: Partial<Loja>) => void }) {
   const h: Horarios = loja.horarios ?? Array(7).fill(null);
   const salvar = (novo: Horarios) => salvarLoja({ horarios: novo, horario: resumoHorario(novo) });
   const mudar = (d: number, t: Turno | null) => salvar(h.map((x, i) => (i === d ? t : x)));
@@ -156,8 +208,8 @@ function HorarioSemana() {
     <div className="space-y-3 rounded-2xl border border-linha p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <b className="text-sm">Horário de funcionamento</b>
-        <button type="button" onClick={() => salvar(h.map((t) => (t ? { ...modelo } : null)))} className="text-xs font-semibold text-suave underline">
-          Usar o horário do primeiro dia em todos
+        <button type="button" onClick={() => salvar(Array.from({ length: 7 }, () => ({ ...modelo })))} className="text-xs font-semibold text-suave underline hover:text-tinta">
+          Copiar {modelo.abre} às {modelo.fecha} para todos os dias
         </button>
       </div>
       <ul className="divide-y divide-linha">

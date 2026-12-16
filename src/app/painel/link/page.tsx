@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { LinkCompleto } from "@/components/LinkCardapio";
+import { marcarDivulgou } from "@/components/PrimeirosPassos";
+import { useLoja } from "@/lib/store";
 
 export default function PaginaLink() {
+  const slug = useLoja((s) => s.loja.slug);
+  useEffect(() => marcarDivulgou(slug), [slug]);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
