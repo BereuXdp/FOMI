@@ -1,0 +1,50 @@
+import type { Escolha, ItemCarrinho, Pagamento, StatusPedido, Tag, TipoEntrega } from "./tipos";
+
+export const brl = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export const novoId = () => Math.random().toString(36).slice(2, 10);
+
+export const codigoGrupo = () => {
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({ length: 5 }, () => letras[Math.floor(Math.random() * letras.length)]).join("");
+};
+
+export const somaItens = (itens: ItemCarrinho[]) => itens.reduce((s, i) => s + i.precoUnit * i.qtd, 0);
+
+export const descreverEscolhas = (e: Escolha[]) =>
+  e.map((x) => (x.qtd > 1 ? `${x.qtd}x ${x.nome}` : x.nome)).join(", ");
+
+export const ROTULO_TAG: Record<Tag, string> = {
+  vegetariano: "Vegetariano",
+  sem_lactose: "Sem lactose",
+  picante: "Picante",
+  mais_pedido: "Mais pedido",
+  novo: "Novo",
+};
+
+export const ROTULO_STATUS: Record<StatusPedido, string> = {
+  novo: "Recebido",
+  preparo: "Em preparo",
+  pronto: "Pronto",
+  a_caminho: "Saiu para entrega",
+  concluido: "Concluído",
+  cancelado: "Cancelado",
+};
+
+export const ROTULO_PAGAMENTO: Record<Pagamento, string> = {
+  pix: "Pix",
+  cartao: "Cartão na entrega",
+  dinheiro: "Dinheiro",
+};
+
+export const ROTULO_TIPO: Record<TipoEntrega, string> = {
+  entrega: "Entrega",
+  retirada: "Retirada",
+  mesa: "Mesa",
+};
+
+export const hora = (t: number) =>
+  new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+export const CORES_PESSOA = ["#E8590C", "#1C7ED6", "#2F9E44", "#AE3EC9", "#F08C00", "#0CA678", "#E64980", "#5C7CFA"];

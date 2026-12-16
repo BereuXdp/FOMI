@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--f-moderna), ui-sans-serif, system-ui, sans-serif;
+  --color-tinta: #1a1a1a;
+  --color-fundo: #f6f5f3;
+  --color-linha: #ebe8e4;
+  --color-suave: #6f6a64;
+}
+
+:root { --cor: #e8590c; }
+
+html, body { background: var(--color-fundo); color: var(--color-tinta); }
+body { -webkit-tap-highlight-color: transparent; }
+* { scrollbar-width: thin; }
+
+.bg-cor { background: var(--cor); }
+.text-cor { color: var(--cor); }
+.border-cor { border-color: var(--cor); }
+.bg-cor-suave { background: color-mix(in srgb, var(--cor) 10%, white); }
+.ring-cor { --tw-ring-color: var(--cor); }
+
+.sem-barra { scrollbar-width: none; }
+.sem-barra::-webkit-scrollbar { display: none; }
+
+@keyframes subir { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulo { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.anim-subir { animation: subir .32s cubic-bezier(.2,.8,.2,1); }
+.anim-aparecer { animation: aparecer .2s ease-out; }
+.anim-pulo { animation: pulo .35s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-subir, .anim-aparecer, .anim-pulo { animation: none; }
+}
+
+/* ---------- Personalização da loja ---------- */
+.tema-loja {
+  --color-fundo: #f6f5f3; --color-linha: #ebe8e4; --color-tinta: #1a1a1a; --color-suave: #6f6a64;
+  background: var(--color-fundo); color: var(--color-tinta); min-height: 100dvh;
+}
+.fonte-moderna { font-family: var(--f-moderna), system-ui, sans-serif; }
+.fonte-classica { font-family: var(--f-classica), Georgia, serif; }
+.fonte-arredondada { font-family: var(--f-arredondada), system-ui, sans-serif; }
+.fonte-classica h1, .fonte-classica h2, .fonte-classica h3 { letter-spacing: -0.01em; }
+
+.fundo-creme { --color-fundo: #f3ece0; --color-linha: #e4dccd; }
+.fundo-escuro {
+  --color-tinta: #f2efea; --color-fundo: #111111; --color-linha: #2b2b2b; --color-suave: #a29c94;
+  color-scheme: dark;
+}
+.fundo-escuro .bg-white { background-color: #1b1b1b; }
+.fundo-escuro .bg-cor-suave { background: color-mix(in srgb, var(--cor) 18%, #1b1b1b); }
+.fundo-escuro .bg-black\/45 { background: rgb(0 0 0 / .65); }
+
+.cantos-retos [class*="rounded-xl"], .cantos-retos [class*="rounded-2xl"],
+.cantos-retos [class*="rounded-3xl"], .cantos-retos [class*="rounded-t-3xl"] { border-radius: 6px !important; }
+
+/* Mapa: a moto desliza entre uma posição e outra */
+.leaflet-marker-icon.moto-suave { transition: transform .95s linear; }
+.leaflet-container { font-family: inherit; }
+
+/* ---------- Visual da marca (landing e painel) ---------- */
+.visual-marca {
+  --color-fundo: #f4efe6; --color-linha: #e6ded0; --color-tinta: #1c1a16; --color-suave: #6e665b;
+  background: var(--color-fundo); color: var(--color-tinta);
+}
+.font-display { font-family: var(--f-display), var(--f-moderna), system-ui, sans-serif; letter-spacing: -0.01em; font-weight: 700 !important; }
+.titulo-gigante { font-family: var(--f-display), system-ui, sans-serif; font-weight: 700; line-height: .92; letter-spacing: -0.025em; }
+
+@keyframes correr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.faixa-correndo { animation: correr 32s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .faixa-correndo { animation: none; } }
+
+/* ---------- Modo reels ---------- */
+@keyframes reels-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+.reels-zoom { animation: reels-zoom 9s ease-out forwards; }
+@keyframes reels-dica { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-6px); opacity: 1; } }
+.reels-dica { animation: reels-dica 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .reels-zoom, .reels-dica { animation: none; } }
+
+/* ---------- Modo escuro do painel ---------- */
+.painel-escuro {
+  --color-fundo: #141312; --color-linha: #34302c; --color-tinta: #f1ece4; --color-suave: #a8a094;
+  color-scheme: dark;
+}
+.painel-escuro .bg-white:not(.tema-loja, .tema-loja *) { background-color: #201e1b; }
+.painel-escuro .hover\:bg-red-50:hover { background-color: rgb(239 68 68 / .12); }
+/* botões e cartões "tinta" viram claros: o texto deles fica escuro */
+.painel-escuro .bg-tinta:not(.tema-loja *),
+.painel-escuro .bg-tinta:not(.tema-loja *) [class*="text-white"] { color: #141312; }
+.painel-escuro .leaflet-container { filter: brightness(.85) contrast(1.05); }
+.painel-escuro .border-black\/10:not(.tema-loja *) { border-color: rgb(255 255 255 / .14); }
+.painel-escuro :is(.bg-green-50, .bg-green-100, .bg-emerald-50):not(.tema-loja *) { background-color: rgb(34 197 94 / .14); }
+.painel-escuro :is(.bg-red-50, .bg-red-100, .bg-rose-50):not(.tema-loja *) { background-color: rgb(239 68 68 / .14); }
+.painel-escuro :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-orange-50, .bg-orange-100):not(.tema-loja *) { background-color: rgb(245 158 11 / .14); }
+.painel-escuro :is(.bg-blue-50, .bg-blue-100, .bg-sky-50):not(.tema-loja *) { background-color: rgb(59 130 246 / .16); }
+.painel-escuro :is(.bg-violet-50, .bg-violet-100, .bg-purple-50):not(.tema-loja *) { background-color: rgb(139 92 246 / .16); }
+.painel-escuro :is(.text-green-700, .text-green-800, .text-emerald-700):not(.tema-loja *) { color: #6ee7a0; }
+.painel-escuro :is(.text-red-600, .text-red-700):not(.tema-loja *) { color: #f87171; }
+.painel-escuro :is(.text-amber-700, .text-amber-800, .text-orange-700):not(.tema-loja *) { color: #fbbf24; }
+.painel-escuro :is(.text-blue-700, .text-blue-800):not(.tema-loja *) { color: #93c5fd; }
+.painel-escuro :is(.text-violet-700, .text-purple-700):not(.tema-loja *) { color: #c4b5fd; }
+
+/* ---------- Estilo Fomi: traço grosso e sombra chapada, como a logo ---------- */
+.traco { border: 3px solid var(--color-tinta); }
+.sombra { box-shadow: 6px 6px 0 var(--color-tinta); }
+.sombra-sm { box-shadow: 4px 4px 0 var(--color-tinta); }
+.botao-fomi {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  border: 2.5px solid var(--color-tinta); border-radius: 9999px; padding: .8rem 1.5rem;
+  font-family: var(--f-display), system-ui, sans-serif; font-weight: 600; font-size: 1.05rem;
+  box-shadow: 4px 4px 0 var(--color-tinta);
+  transition: transform .16s cubic-bezier(0.23,1,0.32,1), box-shadow .16s cubic-bezier(0.23,1,0.32,1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .botao-fomi:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-tinta); }
+}
+.botao-fomi:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--color-tinta); }
+.botao-tomate { background: #FF5B35; color: #fff; }
+.botao-branco { background: #fff; color: var(--color-tinta); }
+.botao-tinta { background: var(--color-tinta); color: #fff; }

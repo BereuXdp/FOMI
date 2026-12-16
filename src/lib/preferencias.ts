@@ -1,0 +1,74 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+/** Aparência do painel, guardada neste navegador. Não muda o cardápio do cliente. */
+export type Preferencias = {
+  destaque: string; // cor de destaque do painel
+  modo: "claro" | "escuro" | "auto"; // modo escuro do painel inteiro
+  escuro: boolean; // menu lateral escuro
+  recolhido: boolean; // menu lateral só com ícones
+  fundo: "creme" | "branco" | "cinza";
+  textoGrande: boolean;
+  mudar: (p: Partial<Omit<Preferencias, "mudar">>) => void;
+};
+
+export const DESTAQUES = ["#FF5B35", "#E8590C", "#F59F00", "#2F9E44", "#0CA678", "#1C7ED6", "#7048E8", "#D6336C", "#1C1A16"];
+
+export const FUNDOS: Record<Preferencias["fundo"], { nome: string; cor: string; linha: string }> = {
+  creme: { nome: "Creme", cor: "#f4efe6", linha: "#e6ded0" },
+  branco: { nome: "Branco", cor: "#fafafa", linha: "#e9e9e9" },
+  cinza: { nome: "Cinza", cor: "#eef0f3", linha: "#dde1e6" },
+};
+
+const CHAVE = "cardapio-preferencias-v1";
+
+export const usePreferencias = create<Preferencias>()(
+  persist(
+    (set) => ({
+      destaque: "#FF5B35",
+      modo: "claro",
+      escuro: false,
+      recolhido: false,
+      fundo: "creme",
+      textoGrande: false,
+      mudar: (p) => set(p),
+    }),
+    {
+      name: CHAVE,
+      // traz o que já estava salvo na versão anterior do menu
+      merge: (salvo, atual) => {
+        let antigo = {};
+        try { antigo = JSON.parse(localStorage.getItem("cardapio-menu-v1") ?? "{}"); } catch {}
+        return { ...atual, ...antigo, ...(salvo as object) };
+      },
+    },
+  ),
+);
+
+/** O painel está escuro agora? "auto" segue o celular ou o computador. */
+export function usePainelEscuro() {
+  const modo = usePreferencias((s) => s.modo);
+  const [sistema, setSistema] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-color-scheme: dark)");
+    setSistema(m.matches);
+    const ouvir = (e: MediaQueryListEvent) => setSistema(e.matches);
+    m.addEventListener("change", ouvir);
+    return () => m.removeEventListener("change", ouvir);
+  }, []);
+  return modo === "escuro" || (modo === "auto" && sistema);
+}
+
+/** Texto escuro ou claro, o que ler melhor em cima da cor. */
+export function textoSobre(hex: string) {
+  const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.22 ? "#1c1a16" : "#ffffff";
+}
