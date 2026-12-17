@@ -73,21 +73,6 @@ export function lerTextoColado(t: string): LinhaImportada[] {
   return tabela ? lerCsvTexto(t) : deTexto(t);
 }
 
-/** Cardápio de uma loja no iFood pelo link dela. */
-export async function lerIfood(link: string): Promise<LinhaImportada[]> {
-  const r = await fetch("/api/importar/ifood", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ link }) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.erro ?? "Não consegui ler o cardápio do iFood.");
-  return d.linhas;
-}
-
-export async function lerGoogleSheets(url: string): Promise<LinhaImportada[]> {
-  const r = await fetch(`/api/planilha?url=${encodeURIComponent(url)}`);
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.erro ?? "Não consegui abrir a planilha.");
-  return lerCsvTexto(d.csv);
-}
-
 async function lerPdf(f: File, progresso: Progresso): Promise<Resultado> {
   progresso("Abrindo o PDF…");
   const pdfjs = await import("pdfjs-dist");

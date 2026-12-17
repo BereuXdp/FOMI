@@ -1,16 +1,16 @@
 "use client";
 
-import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Link2, Loader2, Store, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Loader2, Store, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { estiloInput, useDialogo } from "@/components/ui";
 import { brl } from "@/lib/formato";
 import { enviarImagem } from "@/lib/imagem";
 import { type LinhaImportada, casarFoto, paraProdutos } from "@/lib/importar";
-import { baixarModelo, lerArquivo, lerGoogleSheets, lerIfood, lerTextoColado } from "@/lib/leitores";
+import { baixarModelo, lerArquivo, lerTextoColado } from "@/lib/leitores";
 import { useLoja } from "@/lib/store";
 
-type Fonte = "arquivo" | "ifood" | "sheets" | "colar";
+type Fonte = "arquivo" | "colar";
 
 export default function Importar() {
   const router = useRouter();
@@ -20,8 +20,6 @@ export default function Importar() {
   const [bruto, setBruto] = useState("");
   const [status, setStatus] = useState<{ t: string; pct?: number } | null>(null);
   const [erro, setErro] = useState("");
-  const [link, setLink] = useState("");
-  const [linkIfood, setLinkIfood] = useState("");
   const [colado, setColado] = useState("");
   const [modo, setModo] = useState<"somar" | "substituir">("somar");
   const [arrastando, setArrastando] = useState(false);
@@ -211,108 +209,105 @@ export default function Importar() {
 
   // ------------------------------------------------------------------ escolha da fonte
   const Aba = ({ v, icone: Icone, t }: { v: Fonte; icone: React.ElementType; t: string }) => (
-    <button onClick={() => { setFonte(v); setErro(""); }} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${fonte === v ? "bg-tinta text-white" : "bg-white"}`}>
+    <button
+      role="tab"
+      aria-selected={fonte === v}
+      onClick={() => { setFonte(v); setErro(""); }}
+      className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${fonte === v ? "bg-tinta text-white shadow" : "text-suave hover:text-tinta"}`}
+    >
       <Icone className="size-4" /> {t}
     </button>
   );
+  const PASSOS = [
+    ["Envie o cardápio", "Planilha, PDF, Word ou o texto que você já usa."],
+    ["Revise e ponha as fotos", "Corrija o que precisar e coloque as fotos de uma vez."],
+    ["Importe", "Some ao cardápio atual ou troque tudo."],
+  ];
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="lg:col-span-2">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div>
         <h1 className="font-display text-3xl font-extrabold">Importar cardápio</h1>
-        <p className="text-suave">Traga o cardápio que você já tem. Você revisa tudo antes de publicar.</p>
+        <p className="text-suave">Traga o cardápio que você já tem, sem digitar prato por prato. Nada vai para o ar antes de você revisar.</p>
       </div>
 
-      <div className="min-w-0 space-y-6">
+      <ol className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+        {PASSOS.map(([t, d], n) => (
+          <li key={t} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm sm:items-start sm:p-4">
+            <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n === 0 ? "bg-[#E8590C] text-white" : "bg-fundo text-suave"}`}>{n + 1}</span>
+            <span><b className="block text-sm">{t}</b><span className="hidden text-sm text-suave sm:block">{d}</span></span>
+          </li>
+        ))}
+      </ol>
 
-      <div className="flex flex-wrap gap-2">
-        <Aba v="arquivo" icone={FileUp} t="Arquivo" />
-        <Aba v="ifood" icone={Store} t="Do iFood" />
-        <Aba v="sheets" icone={Link2} t="Google Sheets" />
-        <Aba v="colar" icone={ClipboardPaste} t="Colar texto" />
-      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <div role="tablist" className="flex gap-1 rounded-full bg-white p-1 shadow-sm">
+            <Aba v="arquivo" icone={FileUp} t="Enviar arquivo" />
+            <Aba v="colar" icone={ClipboardPaste} t="Colar texto" />
+          </div>
 
-      {fonte === "arquivo" && (
-        <>
-          <button
-            onClick={() => input.current?.click()}
-            onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
-            onDragLeave={() => setArrastando(false)}
-            onDrop={(e) => { e.preventDefault(); setArrastando(false); arquivo(e.dataTransfer.files[0]); }}
-            disabled={!!status}
-            className={`grid w-full place-items-center gap-3 rounded-3xl border-2 border-dashed p-10 text-center transition ${arrastando ? "border-[#E8590C] bg-orange-50" : "border-linha bg-white hover:border-tinta/30"}`}
-          >
-            {status ? (
-              <>
-                <Loader2 className="size-9 animate-spin text-[#E8590C]" />
-                <p className="font-semibold">{status.t}</p>
-                {status.pct !== undefined && (
-                  <span className="h-2 w-64 overflow-hidden rounded-full bg-linha"><span className="block h-full bg-[#E8590C] transition-all" style={{ width: `${Math.round(status.pct * 100)}%` }} /></span>
+          {fonte === "arquivo" && (
+            <>
+              <button
+                onClick={() => input.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
+                onDragLeave={() => setArrastando(false)}
+                onDrop={(e) => { e.preventDefault(); setArrastando(false); arquivo(e.dataTransfer.files[0]); }}
+                disabled={!!status}
+                className={`grid min-h-72 w-full place-items-center gap-3 rounded-3xl border-2 border-dashed p-10 text-center transition ${arrastando ? "border-[#E8590C] bg-orange-50" : "border-linha bg-white hover:border-tinta/30"}`}
+              >
+                {status ? (
+                  <>
+                    <Loader2 className="size-10 animate-spin text-[#E8590C]" />
+                    <p className="font-semibold">{status.t}</p>
+                    {status.pct !== undefined && (
+                      <span className="h-2 w-64 overflow-hidden rounded-full bg-linha"><span className="block h-full bg-[#E8590C] transition-all" style={{ width: `${Math.round(status.pct * 100)}%` }} /></span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="grid size-16 place-items-center rounded-2xl bg-orange-50"><FileUp className="size-8 text-[#E8590C]" /></span>
+                    <span>
+                      <span className="block text-lg font-bold">Escolha o arquivo do cardápio</span>
+                      <span className="text-sm text-suave">ou arraste e solte aqui</span>
+                    </span>
+                    <span className="flex flex-wrap justify-center gap-1.5">
+                      {["Excel", "CSV", "PDF", "Word", "Texto"].map((t) => <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold text-suave">{t}</span>)}
+                    </span>
+                  </>
                 )}
-              </>
-            ) : (
-              <>
-                <FileUp className="size-9 text-suave" />
-                <p className="text-lg font-bold">Arraste o arquivo aqui ou clique para escolher</p>
-                <p className="text-sm text-suave">Excel, CSV, ODS, PDF, Word, texto ou backup</p>
-              </>
-            )}
-          </button>
-          <input
-            ref={input} type="file" className="sr-only"
-            accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json"
-            onChange={(e) => { arquivo(e.target.files?.[0]); e.target.value = ""; }}
-          />
-        </>
-      )}
+              </button>
+              <input
+                ref={input} type="file" className="sr-only"
+                accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json"
+                onChange={(e) => { arquivo(e.target.files?.[0]); e.target.value = ""; }}
+              />
+            </>
+          )}
 
-      {fonte === "ifood" && (
-        <form className="space-y-3 rounded-3xl bg-white p-5 shadow-sm" onSubmit={(e) => { e.preventDefault(); rodar(() => lerIfood(linkIfood.trim())); }}>
-          <p className="text-sm text-suave">
-            Abra a sua loja no site do iFood, copie o endereço da página e cole aqui. Trazemos categorias, pratos, preços, descrições, fotos e complementos,
-            e você revisa tudo antes de importar.
-          </p>
-          <input className={estiloInput} value={linkIfood} onChange={(e) => setLinkIfood(e.target.value)} placeholder="https://www.ifood.com.br/delivery/cidade-uf/sua-loja/1a2b3c4d-..." />
-          <button disabled={!linkIfood.trim() || !!status} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">
-            {status ? "Lendo…" : "Copiar cardápio do iFood"}
-          </button>
-        </form>
-      )}
+          {fonte === "colar" && (
+            <div className="space-y-3 rounded-3xl bg-white p-5 shadow-sm">
+              <p className="text-sm text-suave">Cole o cardápio do WhatsApp, do Instagram, do site antigo ou células copiadas do Excel. Um prato por linha, com o preço.</p>
+              <textarea
+                className={`${estiloInput} min-h-64 font-mono text-sm`}
+                value={colado}
+                onChange={(e) => setColado(e.target.value)}
+                placeholder={"LANCHES\nX-Salada ........ R$ 22,90\nPão, hambúrguer, queijo e salada\nX-Bacon .......... R$ 26,90\n\nBEBIDAS\nCoca lata 6,00"}
+              />
+              <button disabled={!colado.trim()} onClick={() => rodar(async () => lerTextoColado(colado))} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">
+                Ler texto
+              </button>
+            </div>
+          )}
 
-      {fonte === "sheets" && (
-        <form className="space-y-3 rounded-3xl bg-white p-5 shadow-sm" onSubmit={(e) => { e.preventDefault(); rodar(() => lerGoogleSheets(link.trim())); }}>
-          <p className="text-sm text-suave">No Google Sheets, clique em <b>Compartilhar</b> → <b>Qualquer pessoa com o link</b> e cole o link aqui.</p>
-          <input className={estiloInput} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." />
-          <button disabled={!link.trim() || !!status} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">
-            {status ? "Lendo…" : "Ler planilha"}
-          </button>
-        </form>
-      )}
+          {erro && <p role="alert" className="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> {erro}</p>}
 
-      {fonte === "colar" && (
-        <div className="space-y-3 rounded-3xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-suave">Cole o cardápio do WhatsApp, do Instagram, do site antigo, ou células copiadas do Excel.</p>
-          <textarea
-            className={`${estiloInput} min-h-64 font-mono text-sm`}
-            value={colado}
-            onChange={(e) => setColado(e.target.value)}
-            placeholder={"LANCHES\nX-Salada ........ R$ 22,90\nPão, hambúrguer, queijo e salada\nX-Bacon .......... R$ 26,90\n\nBEBIDAS\nCoca lata 6,00"}
-          />
-          <button disabled={!colado.trim()} onClick={() => rodar(async () => lerTextoColado(colado))} className="rounded-2xl bg-tinta px-5 py-3 font-bold text-white disabled:opacity-40">
-            Ler texto
-          </button>
-        </div>
-      )}
-
-      {erro && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{erro}</p>}
-      </div>
-
-      <aside className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          <div className="grid gap-3 sm:grid-cols-3">
             {[
-              { i: FileSpreadsheet, t: "Planilha", d: "Reconhece as colunas sozinho, mesmo sem cabeçalho. Cada aba pode ser uma categoria. Colunas de tamanho (P/M/G) viram opções." },
-              { i: FileText, t: "PDF", d: "Lê o texto do PDF do cardápio. PDF escaneado (foto) não é aceito." },
-              { i: ClipboardPaste, t: "Word ou texto", d: "Mande o arquivo do Word ou cole o cardápio que você já usa no WhatsApp ou no Instagram." },
+              { i: FileSpreadsheet, t: "Planilha", d: "Acha as colunas sozinho, mesmo sem cabeçalho. Cada aba pode ser uma categoria e colunas P/M/G viram tamanhos." },
+              { i: FileText, t: "PDF", d: "Lê o texto do PDF do cardápio. PDF escaneado (foto do papel) não dá para ler." },
+              { i: ClipboardPaste, t: "Word ou texto", d: "O arquivo do Word ou o cardápio que você já manda no WhatsApp." },
             ].map(({ i: I, t, d }) => (
               <div key={t} className="rounded-2xl bg-white p-4 shadow-sm">
                 <I className="size-5 text-[#E8590C]" />
@@ -321,13 +316,39 @@ export default function Importar() {
               </div>
             ))}
           </div>
-        <div className="grid gap-2 text-sm">
-          <button onClick={() => baixarModelo()} className="flex items-center justify-center gap-2 rounded-full border border-linha bg-white px-4 py-2.5 font-semibold"><Download className="size-4" /> Baixar planilha modelo</button>
-          <button onClick={baixarBackup} className="flex items-center justify-center gap-2 rounded-full border border-linha bg-white px-4 py-2.5 font-semibold"><Download className="size-4" /> Baixar backup do meu cardápio</button>
         </div>
-      </aside>
+
+        <aside className="space-y-4">
+          <div className="rounded-3xl bg-tinta p-5 text-white shadow-sm">
+            <FileSpreadsheet className="size-6 text-[#ffb37a]" />
+            <p className="mt-2 text-lg font-bold">Comece pela planilha modelo</p>
+            <p className="mt-1 text-sm text-white/70">O jeito mais rápido e sem erro: já vem com as colunas certas.</p>
+            <ol className="mt-3 space-y-1.5 text-sm text-white/85">
+              <li>1. Baixe e abra no Excel ou no Google Planilhas</li>
+              <li>2. Preencha categoria, nome, descrição e preço</li>
+              <li>3. Salve e envie aqui</li>
+            </ol>
+            <button onClick={() => baixarModelo()} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-tinta">
+              <Download className="size-4" /> Baixar planilha modelo
+            </button>
+          </div>
+
+          <div className="rounded-3xl border border-linha bg-white p-5 shadow-sm">
+            <p className="flex items-center gap-2 font-bold"><Store className="size-5 text-[#ea1d2c]" /> Tem cardápio no iFood?</p>
+            <p className="mt-1.5 text-sm text-suave">
+              O iFood não deixa outros sites copiarem o cardápio. Passe os pratos para a <b className="text-tinta">planilha modelo</b> (ou exporte do seu sistema de pedidos) e envie aqui.
+            </p>
+            <p className="mt-2 text-sm text-suave">
+              Dica para as fotos: salve cada foto com o nome do prato (ex.: <code className="text-xs">bacon-duplo.jpg</code>). Na revisão, use <b className="text-tinta">Adicionar várias fotos</b> e cada uma vai sozinha para o prato certo.
+            </p>
+          </div>
+
+          <button onClick={baixarBackup} className="flex w-full items-center justify-center gap-2 rounded-full border border-linha bg-white px-4 py-2.5 text-sm font-semibold">
+            <Download className="size-4" /> Baixar backup do meu cardápio
+          </button>
+        </aside>
+      </div>
       {dialogo}
     </div>
   );
 }
-
