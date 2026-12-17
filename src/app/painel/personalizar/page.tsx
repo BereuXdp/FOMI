@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, Eye, EyeOff, ImagePlus } from "lucide-react";
+import { Check, Eye, EyeOff, ImagePlus, Upload } from "lucide-react";
+import { FONTES_GOOGLE, familiaFonte, useFonteLoja } from "@/lib/fontes";
 import { TrocarCardapio } from "@/components/Cardapios";
 import { PALETAS_GOURMET, paletaGourmet } from "@/components/cardapio/Gourmet";
 import { estiloDe, mostra } from "@/lib/formato";
 import { useEffect, useState } from "react";
 import { PreviaCelular } from "@/components/PreviaCelular";
 import { Campo, estiloInput } from "@/components/ui";
-import { useEnvioImagem } from "@/lib/imagem";
+import { MAX_ORIGINAL_MB, enviarFonte, useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
 import { DIAS, resumoHorario } from "@/lib/horario";
 import type { CampoVisivel, Estilo, Horarios, Loja, Recursos, Tema, Turno } from "@/lib/tipos";
@@ -33,6 +34,65 @@ return (
     {children}
   </section>
 );
+}
+
+function Dica({ children }: { children: React.ReactNode }) {
+  return <p className="mt-2 rounded-xl bg-fundo px-3 py-2 text-xs leading-relaxed text-suave">{children}</p>;
+}
+
+const chip = (sim: boolean) => `rounded-xl border px-3.5 py-2 text-sm ${sim ? "border-tinta bg-tinta text-white" : "border-linha bg-white"}`;
+
+/** Fonte do nome da loja e dos títulos: as do tema, uma do Google Fonts ou o arquivo da fonte do restaurante. */
+function FonteMarca({ loja, salvarLoja }: { loja: Loja; salvarLoja: (x: Partial<Loja>) => void }) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+  const f = loja.fonte;
+  const gourmet = estiloDe(loja) === "gourmet";
+  // cada botão aparece escrito na própria fonte
+  useEffect(() => {
+    const l = Object.assign(document.createElement("link"), {
+      rel: "stylesheet",
+      href: `https://fonts.googleapis.com/css2?${FONTES_GOOGLE.map((n) => `family=${encodeURIComponent(n)}`).join("&")}&display=swap`,
+    });
+    document.head.appendChild(l);
+    return () => l.remove();
+  }, []);
+  useFonteLoja(f?.url ? f : undefined);
+  const enviar = async (arquivo?: File) => {
+    if (!arquivo) return;
+    setEnviando(true);
+    setErro("");
+    try {
+      salvarLoja({ fonte: { nome: arquivo.name.replace(/\.[^.]+$/, ""), url: await enviarFonte(arquivo) } });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não deu para enviar a fonte.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <div>
+      <p className="text-sm font-semibold">{gourmet ? "Fonte dos títulos" : "Fonte do nome e dos títulos"}</p>
+      <p className="mb-2 text-sm text-suave">Use a tipografia do restaurante: escolha uma parecida ou envie o arquivo da fonte.</p>
+      <div className="flex flex-wrap gap-2">
+        {gourmet
+          ? ([["classica", "Clássica"], ["moderna", "Moderna"], ["arredondada", "Arredondada"]] as [Tema["fonte"], string][]).map(([v, t]) => (
+              <button key={v} aria-pressed={!f && loja.tema.fonte === v} onClick={() => salvarLoja({ fonte: undefined, tema: { ...loja.tema, fonte: v } })} className={chip(!f && loja.tema.fonte === v)}>{t}</button>
+            ))
+          : <button aria-pressed={!f} onClick={() => salvarLoja({ fonte: undefined })} className={chip(!f)}>Igual ao resto do cardápio</button>}
+        {FONTES_GOOGLE.map((n) => (
+          <button key={n} aria-pressed={!f?.url && f?.nome === n} onClick={() => salvarLoja({ fonte: { nome: n } })} className={chip(!f?.url && f?.nome === n)} style={{ fontFamily: `"${n}"` }}>{n}</button>
+        ))}
+        {f?.url && <button aria-pressed className={chip(true)} style={{ fontFamily: `"${familiaFonte(f)}"` }}>{f.nome}</button>}
+      </div>
+      <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-suave/50 px-4 py-2 text-sm font-bold hover:border-tinta">
+        <Upload className="size-4" /> {enviando ? "Enviando…" : "Enviar a fonte do restaurante"}
+        <input type="file" accept=".woff2,.woff,.ttf,.otf" className="sr-only" onChange={(e) => enviar(e.target.files?.[0])} />
+      </label>
+      <Dica>Arquivo <b>WOFF2</b> (melhor), WOFF, TTF ou OTF, de até 3 MB. Use só fontes que o restaurante tem licença para usar na internet.</Dica>
+      {erro && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{erro}</p>}
+    </div>
+  );
 }
 
 export default function Personalizar() {
@@ -120,15 +180,19 @@ export default function Personalizar() {
         <Bloco titulo="Marca">
           <div className="flex gap-4">
             <label className="relative grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl text-4xl" style={{ background: loja.cor }}>
-              {loja.logo ? <img src={loja.logo} alt="" className="size-full object-cover" /> : loja.logoEmoji}
+              {loja.logo ? <img src={loja.logo} alt="" className="size-full object-contain p-1" /> : loja.logoEmoji}
               <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[10px] font-bold text-white">{logo.enviando ? "Enviando…" : "Trocar logo"}</span>
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => logo.enviar(e.target.files?.[0], 400, (url) => salvarLoja({ logo: url }))} />
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => logo.enviar(e.target.files?.[0], 800, (url) => salvarLoja({ logo: url }), true)} />
             </label>
             <div className="flex-1 space-y-3">
               <Campo rotulo="Nome da loja"><input className={estiloInput} value={loja.nome} onChange={(e) => salvarLoja({ nome: e.target.value })} /></Campo>
               {loja.logo && <button onClick={() => salvarLoja({ logo: undefined })} className="text-sm text-suave underline">Usar emoji no lugar da logo</button>}
             </div>
           </div>
+          <Dica>
+            <b>Logo:</b> PNG com fundo transparente. Ideal <b>800 × 800 px</b> (quadrada) ou <b>1200 × 400 px</b> (deitada).
+            {estiloDe(loja) === "gourmet" && " No Gourmet ela fica no canto de cima, à esquerda."} Arquivo de até {MAX_ORIGINAL_MB} MB; o Fomi reduz sozinho.
+          </Dica>
           <Campo rotulo="Descrição curta"><input className={estiloInput} value={loja.descricao} onChange={(e) => salvarLoja({ descricao: e.target.value })} /></Campo>
           {estiloDe(loja) === "delivery" && <div>
             <p className="mb-2 text-sm font-semibold">Cor principal</p>
@@ -175,8 +239,12 @@ export default function Personalizar() {
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-linha p-3">
               {loja.capa ? <img src={loja.capa} alt="" className="h-16 w-28 rounded-xl object-cover" /> : <ImagePlus className="size-6 text-suave" />}
               <span className="text-sm font-semibold">{capa.enviando ? "Enviando…" : "Enviar outra imagem"}</span>
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => capa.enviar(e.target.files?.[0], 1400, (url) => salvarLoja({ capa: url }))} />
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => capa.enviar(e.target.files?.[0], 1920, (url) => salvarLoja({ capa: url }))} />
             </label>
+            <Dica>
+              Foto deitada, ideal <b>1920 × 1080 px</b> (mínimo 1400 px de largura), em JPG. Arquivo de até {MAX_ORIGINAL_MB} MB; o Fomi reduz sozinho.
+              {estiloDe(loja) === "gourmet" ? " Ela fica atrás do nome da loja, escurecida, então prefira fotos do salão ou de pratos." : " No celular aparece a faixa do meio da foto."}
+            </Dica>
             {(logo.erro || capa.erro) && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{logo.erro || capa.erro}</p>}
           </div>
         </Bloco>
@@ -185,9 +253,10 @@ export default function Personalizar() {
           {estiloDe(loja) === "delivery" && <Campo rotulo="Como mostrar os produtos">
             <Opcoes valor={loja.tema.layout} mudar={(v) => tema({ layout: v })} opcoes={[["lista", "Lista com foto"], ["grade", "Grade"], ["destaque", "Fotos grandes"]]} />
           </Campo>}
-          <Campo rotulo={estiloDe(loja) === "gourmet" ? "Fonte dos títulos" : "Fonte"}>
+          {estiloDe(loja) === "delivery" && <Campo rotulo="Fonte">
             <Opcoes valor={loja.tema.fonte} mudar={(v) => tema({ fonte: v })} opcoes={[["moderna", "Moderna"], ["classica", "Clássica"], ["arredondada", "Arredondada"]]} />
-          </Campo>
+          </Campo>}
+          <FonteMarca loja={loja} salvarLoja={salvarLoja} />
           <Campo rotulo={estiloDe(loja) === "gourmet" ? "Fundo do cardápio" : "Fundo"}>
             <Opcoes valor={loja.tema.fundo} mudar={(v) => tema({ fundo: v })} opcoes={[["claro", "Claro"], ["creme", "Creme"], ["escuro", "Escuro"]]} />
           </Campo>

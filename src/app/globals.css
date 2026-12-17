@@ -42,6 +42,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .fonte-classica { font-family: var(--f-classica), Georgia, serif; }
 .fonte-arredondada { font-family: var(--f-arredondada), system-ui, sans-serif; }
 .fonte-classica h1, .fonte-classica h2, .fonte-classica h3 { letter-spacing: -0.01em; }
+/* fonte da marca (escolhida ou enviada pelo dono) no nome e nos títulos */
+.tema-loja .titulo-loja { font-family: var(--fonte-titulo, inherit); }
 
 .fundo-creme { --color-fundo: #f3ece0; --color-linha: #e4dccd; }
 .fundo-escuro {

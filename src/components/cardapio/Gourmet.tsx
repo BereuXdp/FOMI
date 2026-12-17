@@ -49,7 +49,8 @@ function varsGourmet(loja: Loja) {
     "--g-linha": escuro ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.14)",
     "--g-linha-forte": escuro ? "rgba(255,255,255,.3)" : "rgba(0,0,0,.28)",
     "--g-campo": escuro ? "rgba(255,255,255,.06)" : "#fffefa",
-    "--g-serif": FONTE_TITULO[loja.tema.fonte] ?? FONTE_TITULO.classica,
+    // a fonte da marca (escolhida ou enviada) vence a do tema; TemaLoja carrega e põe em --fonte-titulo
+    "--g-serif": loja.fonte ? "var(--fonte-titulo)" : FONTE_TITULO[loja.tema.fonte] ?? FONTE_TITULO.classica,
   } as React.CSSProperties;
 }
 
@@ -101,6 +102,14 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
     abas.current?.querySelector(`[data-aba="${ativa}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [ativa]);
   const ir = (id: string) => refs.current[id]?.scrollIntoView({ behavior: "smooth" });
+  // a barra do topo fica sólida quando a página desce
+  const [rolou, setRolou] = useState(false);
+  useEffect(() => {
+    const ver = () => setRolou(scrollY > 40);
+    ver();
+    addEventListener("scroll", ver, { passive: true });
+    return () => removeEventListener("scroll", ver);
+  }, []);
 
   const infos = [
     mostra(loja, "tempoEntrega") && loja.tempoEntrega && ["Tempo de entrega", loja.tempoEntrega],
@@ -111,12 +120,28 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
 
   return (
     <div className={`${sans.variable} antialiased`} style={{ ...varsGourmet(loja), fontFamily: "var(--g-sans)", background: TINTA, color: CREME }}>
+      {/* barra do topo: logo no canto esquerdo, como no site do restaurante */}
+      <header
+        className="fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color] duration-500"
+        style={rolou ? { background: "color-mix(in srgb, var(--g-escura) 92%, transparent)", backdropFilter: "blur(10px)", borderColor: "rgba(255,255,255,.14)" } : { borderColor: "transparent" }}
+      >
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-10">
+          {loja.logo
+            ? <img src={loja.logo} alt={loja.nome} className="h-11 w-auto max-w-[190px] object-contain object-left" />
+            : <span className="truncate text-xl font-light uppercase tracking-[-.01em]" style={{ fontFamily: "var(--g-serif)" }}>{loja.nome}</span>}
+          {whats && (
+            <a href={`https://wa.me/${loja.whatsapp}`} target="_blank" rel="noreferrer" className="flex-none rounded-sm border border-current px-4 py-2 text-[11px] font-semibold uppercase tracking-[.16em] transition hover:bg-white/10">
+              Fale conosco
+            </a>
+          )}
+        </div>
+      </header>
+
       {/* topo */}
       <section className="relative flex min-h-[62vh] items-end overflow-hidden">
         {loja.capa && <img src={loja.capa} alt="" className="absolute inset-0 size-full object-cover" />}
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(18,18,18,.7) 0%, rgba(18,18,18,.55) 45%, rgba(18,18,18,.92) 100%)" }} />
         <div className="relative mx-auto w-full max-w-6xl px-6 pb-12 pt-24 sm:px-10">
-          {loja.logo && <img src={loja.logo} alt="" className="mb-6 size-16 rounded-full object-cover ring-1 ring-white/20" />}
           <Sobrancelha>{mesa ? `Mesa ${mesa}` : "Cardápio"}</Sobrancelha>
           <h1 className="mt-4 text-[clamp(52px,12vw,150px)] font-light uppercase leading-[.82] tracking-[-.04em]" style={{ fontFamily: "var(--g-serif)" }}>{loja.nome}</h1>
           {loja.descricao && <p className="mt-6 max-w-[40ch]" style={{ color: PEDRA }}>{loja.descricao}</p>}
@@ -150,7 +175,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
       )}
 
       {/* abas e busca */}
-      <div className="sticky top-0 z-30 border-b" style={{ background: PAPEL, color: "var(--g-texto)", borderColor: LINHA }}>
+      <div className="sticky top-16 z-30 border-b" style={{ background: PAPEL, color: "var(--g-texto)", borderColor: LINHA }}>
         <div className="mx-auto flex max-w-6xl flex-col gap-0 px-6 sm:flex-row sm:items-center sm:gap-6 sm:px-10">
           <nav ref={abas} aria-label="Categorias do cardápio" className="-mx-6 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-6 py-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
             {secoes.map(({ c }) => (
@@ -186,7 +211,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
         {secoes.map(({ c, itens }, i) => {
           const foto = busca ? undefined : fotoDe(itens);
           return (
-            <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { refs.current[c.id] = el; }} className="scroll-mt-20 border-b" style={{ borderColor: LINHA }}>
+            <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { refs.current[c.id] = el; }} className="scroll-mt-36 border-b" style={{ borderColor: LINHA }}>
               <div className={`mx-auto max-w-6xl px-6 py-14 sm:px-10 sm:py-20 ${foto ? `lg:grid lg:items-start lg:gap-16 ${i % 2 ? "lg:grid-cols-[380px_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_380px]"}` : ""}`}>
                 {foto && (
                   <figure className={`mb-10 lg:sticky lg:top-24 lg:mb-0 ${i % 2 ? "" : "lg:order-last"}`}>

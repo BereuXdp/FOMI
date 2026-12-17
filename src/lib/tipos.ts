@@ -51,6 +51,9 @@ export type Tema = {
 
 export type Recursos = { destaques: boolean; grupo: boolean; montaPraMim: boolean; busca: boolean; reels: boolean; assistente: boolean };
 
+/** Fonte da marca: do Google Fonts (`nome`) ou um arquivo que o dono enviou (`url`). */
+export type FonteLoja = { nome: string; url?: string };
+
 /** Visual do cardápio: "gourmet" (restaurante, elegante) ou "delivery" (jeito de app de pedidos). */
 export type Estilo = "gourmet" | "delivery";
 /** Informações da loja que o dono escolhe mostrar ou não no cardápio. */
@@ -91,6 +94,8 @@ export type Loja = {
   mostrar?: Partial<Record<CampoVisivel, boolean>>;
   /** cores do tema Gourmet (sem valor = Floresta) */
   paleta?: { escura: string; destaque: string };
+  /** fonte do nome da loja e dos títulos (sem valor = a do tema) */
+  fonte?: FonteLoja;
 };
 
 export type Escolha = { grupoId: string; opcaoId: string; nome: string; preco: number; qtd: number };

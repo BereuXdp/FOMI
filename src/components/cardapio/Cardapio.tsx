@@ -227,7 +227,7 @@ function Tela() {
                 {loja.logo ? <img src={loja.logo} alt="" className="size-full object-cover" /> : loja.logoEmoji}
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="text-2xl font-extrabold leading-tight">{loja.nome}</h1>
+                <h1 className="titulo-loja text-2xl font-extrabold leading-tight">{loja.nome}</h1>
                 <p className="text-sm text-suave">{loja.descricao}</p>
               </div>
             </div>
@@ -401,7 +401,7 @@ function Tela() {
           if (!lista.length) return null;
           return (
             <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { secoes.current[c.id] = el; }} className="scroll-mt-36 px-4 pt-6">
-              <h2 className="mb-3 text-lg font-extrabold">{c.nome}</h2>
+              <h2 className="titulo-loja mb-3 text-lg font-extrabold">{c.nome}</h2>
               <div className={layout === "lista" ? "divide-y divide-linha overflow-hidden rounded-3xl bg-white shadow-sm" : layout === "grade" ? "grid grid-cols-2 gap-3 sm:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
                 {lista.map((p) => <CartaoProduto key={p.id} p={p} layout={layout} abrir={() => setAberto(p)} />)}
               </div>

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
 import { donoAtual, erro, idForte, ehTeste, erroTeste } from "@/lib/servidor";
 
-const TIPOS = ["image/jpeg", "image/png", "image/webp"];
+// fontes também: é a tipografia que o dono envia em Personalizar
+const TIPOS = ["image/jpeg", "image/png", "image/webp", "font/woff2", "font/woff", "font/ttf", "font/otf"];
 const MAX = 3 * 1024 * 1024;
 
 /**
@@ -14,9 +15,9 @@ export async function POST(req: Request) {
   if (!dono) return erro("Entre de novo.", 401);
   if (ehTeste(dono.usuario)) return erroTeste();
   const tipo = req.headers.get("content-type") ?? "";
-  if (!TIPOS.includes(tipo)) return erro("Envie uma imagem JPG, PNG ou WebP.");
+  if (!TIPOS.includes(tipo)) return erro("Envie uma imagem JPG, PNG ou WebP (ou uma fonte WOFF2, WOFF, TTF ou OTF).");
   const dados = Buffer.from(await req.arrayBuffer());
-  if (!dados.length || dados.length > MAX) return erro("A imagem precisa ter até 3 MB.", 413);
+  if (!dados.length || dados.length > MAX) return erro("O arquivo precisa ter até 3 MB.", 413);
   const id = idForte();
   await q("insert into imagens (id, loja_id, tipo, dados) values ($1, $2, $3, $4)", [id, dono.loja.id, tipo, dados]);
   return NextResponse.json({ url: `/api/imagens/${id}` });
