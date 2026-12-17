@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Clock, Layers, ListOrdered, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Layers, ListOrdered, FileDown, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Foto } from "@/components/Foto";
@@ -64,6 +64,7 @@ export default function GerenciarCardapio() {
             </button>
           )}
           <Link href="/painel/importar" className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Importar cardápio</Link>
+          {produtos.length > 0 && <Link href="/painel/cardapio/pdf" className="flex items-center gap-1.5 rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold"><FileDown className="size-4" /> Exportar PDF</Link>}
           <button onClick={novaCategoria} className="flex items-center gap-1.5 rounded-full bg-tinta px-4 py-2 text-sm font-bold text-white">
             <Plus className="size-4" /> Categoria
           </button>

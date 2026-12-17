@@ -96,6 +96,26 @@ export type Loja = {
   paleta?: { escura: string; destaque: string };
   /** fonte do nome da loja e dos títulos (sem valor = a do tema) */
   fonte?: FonteLoja;
+  /** história do restaurante (aparece no PDF) */
+  historia?: { texto: string; foto?: string };
+  /** quem o restaurante apresenta no PDF: chef, dono, família */
+  apresentacao?: { nome: string; cargo: string; texto: string; foto?: string };
+  /** últimas escolhas do cardápio em PDF */
+  pdf?: Partial<OpcoesPdf>;
+};
+
+export type PartePdf = "capa" | "historia" | "apresentacao" | "fotoSecao" | "fotoPrato" | "descricao" | "codigo" | "selos" | "contato" | "paginaPorCategoria";
+export type OpcoesPdf = {
+  fundo: string;
+  escura: string;
+  destaque: string;
+  /** fonte dos títulos: uma das prontas; vazio = a da loja */
+  fonte: string;
+  colunas: 1 | 2;
+  mostrar: Partial<Record<PartePdf, boolean>>;
+  /** categorias que ficam fora do PDF */
+  fora: string[];
+  rodape: string;
 };
 
 export type Escolha = { grupoId: string; opcaoId: string; nome: string; preco: number; qtd: number };

@@ -126,3 +126,19 @@ body { -webkit-tap-highlight-color: transparent; }
 /* vale para tudo dentro dele: a página, as fileiras que rolam de lado (atalhos, abas) e as janelas */
 html.sem-barra, html.sem-barra * { scrollbar-width: none; }
 html.sem-barra::-webkit-scrollbar, html.sem-barra *::-webkit-scrollbar { display: none; }
+
+/* ---------- Cardápio em PDF (painel/cardapio/pdf) ---------- */
+.pdf-folha {
+  position: relative; display: flex; flex-direction: column;
+  width: 210mm; min-height: 297mm; padding: 15mm; background: var(--pdf-fundo);
+  /* página que transborda ganha a mesma margem na continuação */
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.pdf-previa .pdf-folha { zoom: .6; margin: 0 auto 24px; box-shadow: 0 4px 24px rgb(0 0 0 / .12); }
+@media (max-width: 640px) { .pdf-previa .pdf-folha { zoom: .4; } }
+.so-impressao { display: none; }
+@media print {
+  body > :not(.so-impressao) { display: none !important; }
+  .so-impressao { display: block; }
+}
