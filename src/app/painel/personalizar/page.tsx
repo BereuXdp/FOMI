@@ -2,6 +2,7 @@
 
 import { Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { TrocarCardapio } from "@/components/Cardapios";
+import { PALETAS_GOURMET, paletaGourmet } from "@/components/cardapio/Gourmet";
 import { estiloDe, mostra } from "@/lib/formato";
 import { useEffect, useState } from "react";
 import { PreviaCelular } from "@/components/PreviaCelular";
@@ -140,8 +141,37 @@ export default function Personalizar() {
               </label>
             </div>
           </div>}
+          {estiloDe(loja) === "gourmet" && (() => {
+            const pal = paletaGourmet(loja);
+            return (
+              <div>
+                <p className="mb-2 text-sm font-semibold">Cores</p>
+                <div className="flex flex-wrap gap-2">
+                  {PALETAS_GOURMET.map(([nome, escura, destaque]) => {
+                    const sim = pal.escura.toLowerCase() === escura && pal.destaque.toLowerCase() === destaque;
+                    return (
+                      <button key={nome} aria-pressed={sim} onClick={() => salvarLoja({ paleta: { escura, destaque } })}
+                        className={`flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-sm font-semibold ${sim ? "border-tinta ring-2 ring-tinta/20" : "border-linha"}`}>
+                        <span className="flex size-7 overflow-hidden rounded-full ring-1 ring-black/10"><span className="w-1/2" style={{ background: escura }} /><span className="w-1/2" style={{ background: destaque }} /></span>
+                        {nome}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-3 text-sm">
+                  <label className="flex items-center gap-2 rounded-full border border-linha px-3 py-1.5">
+                    Cor escura <input type="color" value={pal.escura} onChange={(e) => salvarLoja({ paleta: { ...pal, escura: e.target.value } })} className="size-6 cursor-pointer rounded-full border-0 bg-transparent" />
+                  </label>
+                  <label className="flex items-center gap-2 rounded-full border border-linha px-3 py-1.5">
+                    Destaque <input type="color" value={pal.destaque} onChange={(e) => salvarLoja({ paleta: { ...pal, destaque: e.target.value } })} className="size-6 cursor-pointer rounded-full border-0 bg-transparent" />
+                  </label>
+                </div>
+                <p className="mt-1.5 text-xs text-suave">A cor escura vai no topo, no rodapé e nos títulos. O destaque vai nos detalhes.</p>
+              </div>
+            );
+          })()}
           <div>
-            <p className="mb-2 text-sm font-semibold">Foto de capa</p>
+            <p className="mb-2 text-sm font-semibold">{estiloDe(loja) === "gourmet" ? "Imagem de fundo do topo" : "Foto de capa"}</p>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-linha p-3">
               {loja.capa ? <img src={loja.capa} alt="" className="h-16 w-28 rounded-xl object-cover" /> : <ImagePlus className="size-6 text-suave" />}
               <span className="text-sm font-semibold">{capa.enviando ? "Enviando…" : "Enviar outra imagem"}</span>
@@ -151,20 +181,20 @@ export default function Personalizar() {
           </div>
         </Bloco>
 
-        {estiloDe(loja) === "delivery" && <Bloco titulo="Aparência">
-          <Campo rotulo="Como mostrar os produtos">
+        <Bloco titulo="Aparência">
+          {estiloDe(loja) === "delivery" && <Campo rotulo="Como mostrar os produtos">
             <Opcoes valor={loja.tema.layout} mudar={(v) => tema({ layout: v })} opcoes={[["lista", "Lista com foto"], ["grade", "Grade"], ["destaque", "Fotos grandes"]]} />
-          </Campo>
-          <Campo rotulo="Fonte">
+          </Campo>}
+          <Campo rotulo={estiloDe(loja) === "gourmet" ? "Fonte dos títulos" : "Fonte"}>
             <Opcoes valor={loja.tema.fonte} mudar={(v) => tema({ fonte: v })} opcoes={[["moderna", "Moderna"], ["classica", "Clássica"], ["arredondada", "Arredondada"]]} />
           </Campo>
-          <Campo rotulo="Fundo">
+          <Campo rotulo={estiloDe(loja) === "gourmet" ? "Fundo do cardápio" : "Fundo"}>
             <Opcoes valor={loja.tema.fundo} mudar={(v) => tema({ fundo: v })} opcoes={[["claro", "Claro"], ["creme", "Creme"], ["escuro", "Escuro"]]} />
           </Campo>
-          <Campo rotulo="Cantos">
+          <Campo rotulo={estiloDe(loja) === "gourmet" ? "Cantos das fotos" : "Cantos"}>
             <Opcoes valor={loja.tema.cantos} mudar={(v) => tema({ cantos: v })} opcoes={[["arredondado", "Arredondados"], ["reto", "Retos"]]} />
           </Campo>
-        </Bloco>}
+        </Bloco>
 
         <Bloco titulo="O que aparece no cardápio">
           {([

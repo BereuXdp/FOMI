@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  Armchair, BarChart3, Bike, ChevronLeft, ClipboardList, Crown, ExternalLink, FileUp, Loader2, Lock, LogOut,
-  Moon, Palette, Plug, QrCode, Search, Settings, ShieldCheck, Sun, UtensilsCrossed, type LucideIcon,
+  BarChart3, ChevronLeft, Crown, ExternalLink, FileUp, Loader2, Lock, LogOut,
+  Moon, Palette, QrCode, Search, Settings, ShieldCheck, Sun, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
 import { usePlano } from "@/components/plano";
 import { useEffect, useRef, useState } from "react";
@@ -22,21 +22,18 @@ type Item = { href: string; t: string; icone: LucideIcon; pro?: boolean; externo
 const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
     titulo: "Menu",
+    // Pedidos, Entregas, Mesas e Integrações desligados na fase 1 (ver next.config.ts)
     itens: [
-      { href: "/painel", t: "Pedidos", icone: ClipboardList, pro: true },
       { href: "/painel/dashboard", t: "Dashboard", icone: BarChart3 },
-      { href: "/painel/entregas", t: "Entregas", icone: Bike, pro: true },
       { href: "/painel/cardapio", t: "Cardápio", icone: UtensilsCrossed },
       { href: "/painel/link", t: "Link e QR code", icone: QrCode },
       { href: "/painel/importar", t: "Importar", icone: FileUp },
-      { href: "/painel/mesas", t: "Mesas", icone: Armchair, pro: true },
     ],
   },
   {
     titulo: "Loja",
     itens: [
       { href: "/painel/personalizar", t: "Personalizar", icone: Palette },
-      { href: "/painel/integracoes", t: "Integrações", icone: Plug, pro: true },
       { href: "/painel/configuracoes", t: "Configurações", icone: Settings },
       { href: "/painel/plano", t: "Plano", icone: Crown },
     ],

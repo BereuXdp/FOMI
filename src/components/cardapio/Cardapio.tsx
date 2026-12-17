@@ -18,7 +18,7 @@ import { abrirLoja, useEu, useGrupoAoVivo, useLoja } from "@/lib/store";
 import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
 import { Assistente } from "./Assistente";
-import { Gourmet } from "./Gourmet";
+import { Gourmet, paletaGourmet } from "./Gourmet";
 import { MontaPraMim } from "./MontaPraMim";
 import { ProdutoFolha } from "./ProdutoFolha";
 import { Reels, useFavoritos } from "./Reels";
@@ -439,7 +439,8 @@ function Tela() {
       {r.assistente !== false && !chat && (
         <button
           onClick={() => setChat({})}
-          className={`fixed right-4 z-40 flex items-center gap-2 rounded-full py-2.5 pl-2.5 pr-4 text-sm font-bold shadow-xl ${gourmet ? "bg-[#1b3c1c] text-[#fffdf4]" : "bg-tinta text-fundo"} transition-[bottom] duration-200 ${podePedir && qtd > 0 ? "bottom-24" : "bottom-5"}`}
+          style={gourmet ? { background: paletaGourmet(loja).escura, color: "#fffdf4" } : undefined}
+          className={`fixed right-4 z-40 flex items-center gap-2 rounded-full py-2.5 pl-2.5 pr-4 text-sm font-bold shadow-xl ring-1 ring-white/15 ${gourmet ? "" : "bg-tinta text-fundo"} transition-[bottom] duration-200 ${podePedir && qtd > 0 ? "bottom-24" : "bottom-5"}`}
         >
           <span className="bg-cor grid size-8 place-items-center rounded-full text-white"><ChefHat className="size-4" /></span>
           Me ajuda a escolher

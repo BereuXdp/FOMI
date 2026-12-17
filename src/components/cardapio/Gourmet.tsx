@@ -12,12 +12,46 @@ import type { Categoria, Loja, Produto } from "@/lib/tipos";
 // a serifada (Fraunces) já vem do layout, como --f-classica
 const sans = Figtree({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--g-sans" });
 
-// paleta do tema: verde profundo, creme e gengibre
-const TINTA = "#032b1a";
-const VERDE = "#1b3c1c";
+// as cores vêm da loja (paleta e fundo) como variáveis CSS; veja varsGourmet
+const TINTA = "var(--g-escura)";
+const VERDE = "var(--g-marca)";
+const PAPEL = "var(--g-papel)";
 const CREME = "#fffdf4";
 const PEDRA = "#dcd8c8";
-const GENGIBRE = "#d6c6a3";
+const GENGIBRE = "var(--g-destaque)";
+const LINHA = "var(--g-linha)";
+
+/** Paletas prontas do Gourmet: [nome, cor escura, cor de destaque]. A primeira é a padrão. */
+export const PALETAS_GOURMET: [string, string, string][] = [
+  ["Floresta", "#032b1a", "#d6c6a3"],
+  ["Vinho", "#3b0d17", "#e3c08d"],
+  ["Noite", "#0d1b2a", "#c9a86a"],
+  ["Preto e ouro", "#111111", "#c8a24a"],
+  ["Terracota", "#5a2414", "#f0c9a0"],
+  ["Oliva", "#2f3517", "#e4d6a7"],
+];
+export const paletaGourmet = (loja: Loja) => loja.paleta ?? { escura: PALETAS_GOURMET[0][1], destaque: PALETAS_GOURMET[0][2] };
+
+const FONTE_TITULO = { classica: "var(--f-classica)", moderna: "var(--f-moderna)", arredondada: "var(--f-arredondada)" } as const;
+
+/** Paleta, fundo das seções e fonte dos títulos viram variáveis CSS (o fundo escuro inverte o papel). */
+function varsGourmet(loja: Loja) {
+  const { escura, destaque } = paletaGourmet(loja);
+  const escuro = loja.tema.fundo === "escuro";
+  return {
+    "--g-escura": escura,
+    "--g-destaque": destaque,
+    "--g-papel": escuro ? escura : loja.tema.fundo === "claro" ? "#ffffff" : "#fffdf4",
+    "--g-texto": escuro ? CREME : escura,
+    "--g-marca": escuro ? destaque : escura,
+    "--g-sobre-marca": escuro ? escura : CREME,
+    "--g-suave": escuro ? "#c9c6b8" : "#555554",
+    "--g-linha": escuro ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.14)",
+    "--g-linha-forte": escuro ? "rgba(255,255,255,.3)" : "rgba(0,0,0,.28)",
+    "--g-campo": escuro ? "rgba(255,255,255,.06)" : "#fffefa",
+    "--g-serif": FONTE_TITULO[loja.tema.fonte] ?? FONTE_TITULO.classica,
+  } as React.CSSProperties;
+}
 
 /** "Massas artesanais" → Massas <em>artesanais</em>, como no cardápio impresso. */
 function Titulo({ nome }: { nome: string }) {
@@ -76,7 +110,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
   const whats = mostra(loja, "whatsapp") && loja.whatsapp;
 
   return (
-    <div className={`${sans.variable} antialiased [--g-serif:var(--f-classica)]`} style={{ fontFamily: "var(--g-sans)", background: TINTA, color: CREME }}>
+    <div className={`${sans.variable} antialiased`} style={{ ...varsGourmet(loja), fontFamily: "var(--g-sans)", background: TINTA, color: CREME }}>
       {/* topo */}
       <section className="relative flex min-h-[62vh] items-end overflow-hidden">
         {loja.capa && <img src={loja.capa} alt="" className="absolute inset-0 size-full object-cover" />}
@@ -103,7 +137,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
             <div className="mt-6 flex snap-x gap-5 overflow-x-auto px-6 [scrollbar-width:none] sm:px-10">
               {atalhos.map((s, i) => (
                 <button key={s.c.id} onClick={() => ir(s.c.id)} className="group flex w-32 flex-none snap-start flex-col items-center gap-1 text-center">
-                  <span className="mb-2 aspect-square w-full overflow-hidden rounded-full border border-white/15 p-1.5 transition group-hover:border-[#d6c6a3]">
+                  <span className="mb-2 aspect-square w-full overflow-hidden rounded-full border border-white/15 p-1.5 transition group-hover:border-[color:var(--g-destaque)]">
                     <img src={fotoDe(s.itens)!.foto} alt="" className="size-full rounded-full object-cover transition duration-700 group-hover:scale-110" />
                   </span>
                   <span className="text-[11px] font-semibold tracking-[.16em]" style={{ color: GENGIBRE }}>{String(i + 1).padStart(2, "0")}</span>
@@ -116,7 +150,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
       )}
 
       {/* abas e busca */}
-      <div className="sticky top-0 z-30 border-b" style={{ background: CREME, color: TINTA, borderColor: "rgba(3,43,26,.16)" }}>
+      <div className="sticky top-0 z-30 border-b" style={{ background: PAPEL, color: "var(--g-texto)", borderColor: LINHA }}>
         <div className="mx-auto flex max-w-6xl flex-col gap-0 px-6 sm:flex-row sm:items-center sm:gap-6 sm:px-10">
           <nav ref={abas} aria-label="Categorias do cardápio" className="-mx-6 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-6 py-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
             {secoes.map(({ c }) => (
@@ -125,7 +159,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
                 data-aba={c.id}
                 onClick={() => ir(c.id)}
                 className="flex-none rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[.08em] transition"
-                style={ativa === c.id ? { background: VERDE, borderColor: VERDE, color: CREME } : { borderColor: "rgba(3,43,26,.16)", color: "#555554" }}
+                style={ativa === c.id ? { background: VERDE, borderColor: VERDE, color: "var(--g-sobre-marca)" } : { borderColor: LINHA, color: "var(--g-suave)" }}
               >
                 {c.nome}
               </button>
@@ -139,8 +173,8 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar no cardápio"
                 aria-label="Buscar no cardápio"
-                className="w-full rounded-full border bg-[#fffefa] py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#1b3c1c]"
-                style={{ borderColor: "rgba(3,43,26,.16)" }}
+                className="w-full rounded-full border bg-[color:var(--g-campo)] py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[color:var(--g-marca)]"
+                style={{ borderColor: LINHA }}
               />
             </label>
           )}
@@ -148,15 +182,15 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
       </div>
 
       {/* seções */}
-      <div style={{ background: CREME, color: TINTA }}>
+      <div style={{ background: PAPEL, color: "var(--g-texto)" }}>
         {secoes.map(({ c, itens }, i) => {
           const foto = busca ? undefined : fotoDe(itens);
           return (
-            <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { refs.current[c.id] = el; }} className="scroll-mt-20 border-b" style={{ borderColor: "rgba(3,43,26,.16)" }}>
+            <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { refs.current[c.id] = el; }} className="scroll-mt-20 border-b" style={{ borderColor: LINHA }}>
               <div className={`mx-auto max-w-6xl px-6 py-14 sm:px-10 sm:py-20 ${foto ? `lg:grid lg:items-start lg:gap-16 ${i % 2 ? "lg:grid-cols-[380px_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_380px]"}` : ""}`}>
                 {foto && (
                   <figure className={`mb-10 lg:sticky lg:top-24 lg:mb-0 ${i % 2 ? "" : "lg:order-last"}`}>
-                    <img src={foto.foto} alt={foto.nome} className="aspect-[16/10] w-full rounded object-cover lg:aspect-[4/5]" />
+                    <img src={foto.foto} alt={foto.nome} className={`aspect-[16/10] w-full object-cover lg:aspect-[4/5] ${loja.tema.cantos === "reto" ? "" : "rounded-2xl"}`} />
                     <figcaption className="pt-3 text-[11px] font-semibold uppercase tracking-[.14em] text-[#7b7b7a]">Na foto: <b style={{ color: VERDE }}>{foto.nome}</b></figcaption>
                   </figure>
                 )}
@@ -168,17 +202,17 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
                     {itens.map((p) => {
                       const tags = p.tags.map(etiqueta).filter(Boolean);
                       return (
-                        <button key={p.id} onClick={() => abrir(p)} className={`block w-full border-b border-dashed py-[18px] text-left transition hover:opacity-80 ${p.disponivel ? "" : "opacity-50"}`} style={{ borderColor: "rgba(3,43,26,.16)" }}>
+                        <button key={p.id} onClick={() => abrir(p)} className={`block w-full border-b border-dashed py-[18px] text-left transition hover:opacity-80 ${p.disponivel ? "" : "opacity-50"}`} style={{ borderColor: LINHA }}>
                           <span className="flex items-baseline gap-2.5">
                             <span className="text-[22px] leading-tight sm:text-2xl" style={{ fontFamily: "var(--g-serif)" }}>{p.nome}</span>
-                            <span aria-hidden className="min-w-5 flex-1 -translate-y-[5px] border-b border-dotted" style={{ borderColor: "rgba(3,43,26,.3)" }} />
+                            <span aria-hidden className="min-w-5 flex-1 -translate-y-[5px] border-b border-dotted" style={{ borderColor: "var(--g-linha-forte)" }} />
                             <span className="flex-none text-right tabular-nums">
                               {p.precoAntigo ? <s className="mr-2 text-xs text-[#7b7b7a]">{precoCurto(p.precoAntigo)}</s> : null}
                               <small className="mr-0.5 text-[11px] font-medium text-[#7b7b7a]">R$</small>
                               <b className="font-semibold" style={{ color: VERDE }}>{precoCurto(p.preco)}</b>
                             </span>
                           </span>
-                          {p.descricao && <span className="mt-1.5 block max-w-[62ch] text-sm leading-relaxed text-[#555554]">{p.descricao}</span>}
+                          {p.descricao && <span className="mt-1.5 block max-w-[62ch] text-sm leading-relaxed text-[color:var(--g-suave)]">{p.descricao}</span>}
                           {(tags.length > 0 || !p.disponivel) && (
                             <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-[.12em]" style={{ color: VERDE }}>
                               {[!p.disponivel && "Esgotado", ...tags].filter(Boolean).join(" · ")}
@@ -194,7 +228,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
           );
         })}
         {!secoes.length && (
-          <p className="px-6 py-20 text-center text-[#555554]">
+          <p className="px-6 py-20 text-center text-[color:var(--g-suave)]">
             <strong className="mb-2 block text-3xl font-normal" style={{ fontFamily: "var(--g-serif)", color: VERDE }}>{busca ? "Nada por aqui" : "Cardápio em preparo"}</strong>
             {busca ? `Nenhum prato com “${busca}”.` : "Volte daqui a pouco."}
           </p>
@@ -239,7 +273,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
           rel="noreferrer"
           aria-label={`Falar com ${loja.nome} no WhatsApp`}
           className="fixed bottom-5 left-4 z-40 grid size-14 place-items-center rounded-full shadow-[0_10px_30px_rgba(0,0,0,.35)] transition hover:brightness-95"
-          style={{ background: GENGIBRE, color: VERDE }}
+          style={{ background: GENGIBRE, color: TINTA }}
         >
           <MessageCircle className="size-6" />
         </a>

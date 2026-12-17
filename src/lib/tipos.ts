@@ -89,6 +89,8 @@ export type Loja = {
   estilo?: Estilo;
   /** o que o cliente vê; o que faltar segue MOSTRAR_PADRAO */
   mostrar?: Partial<Record<CampoVisivel, boolean>>;
+  /** cores do tema Gourmet (sem valor = Floresta) */
+  paleta?: { escura: string; destaque: string };
 };
 
 export type Escolha = { grupoId: string; opcaoId: string; nome: string; preco: number; qtd: number };
