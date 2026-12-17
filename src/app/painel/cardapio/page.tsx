@@ -10,6 +10,7 @@ import { PrimeirosPassos } from "@/components/PrimeirosPassos";
 import { ICONES, Icone, etiquetasDa, type NomeIcone } from "@/lib/etiquetas";
 import { brl, naCategoria, novoId } from "@/lib/formato";
 import { PreviaCelular } from "@/components/PreviaCelular";
+import { TrocarCardapio } from "@/components/Cardapios";
 import { useEnvioImagem } from "@/lib/imagem";
 import { emitir } from "@/lib/integracoes";
 import { useLoja } from "@/lib/store";
@@ -53,6 +54,7 @@ export default function GerenciarCardapio() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Cardápio</h1>
+          <TrocarCardapio className="my-3" />
           <p className="text-suave">{produtos.length} produtos em {categorias.length} categorias.{produtos.length > 1 && " Arraste os pratos ou as categorias inteiras para mudar a ordem."}</p>
         </div>
         <div className="flex flex-wrap gap-2">

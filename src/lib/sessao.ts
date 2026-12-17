@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { api } from "./api";
 
 /** Sessão do dono da loja. A sessão é um cookie que o servidor guarda; aqui ficam só os dados da conta. */
-type Conta = { email: string; nome: string; telefone: string; senhaTrocadaEm?: number; whatsapp: string; whatsappOk: boolean; admin: boolean };
+type Conta = { email: string; nome: string; telefone: string; senhaTrocadaEm?: number; whatsapp: string; whatsappOk: boolean; admin: boolean; teste?: boolean };
 
 type Sessao = {
   email: string | null;
@@ -15,6 +15,8 @@ type Sessao = {
   /** o painel só abre com o WhatsApp confirmado por código */
   whatsappOk: boolean;
   admin: boolean;
+  /** conta de teste: o painel não grava nada */
+  teste: boolean;
   /** já perguntou ao servidor quem está logado */
   carregado: boolean;
   carregar: () => Promise<void>;
@@ -27,7 +29,7 @@ type Sessao = {
   trocarSenha: (atual: string, nova: string) => Promise<void>;
 };
 
-const vazio = { email: null, nome: "", telefone: "", senhaTrocadaEm: undefined, whatsapp: "", whatsappOk: false, admin: false };
+const vazio = { email: null, nome: "", telefone: "", senhaTrocadaEm: undefined, whatsapp: "", whatsappOk: false, admin: false, teste: false };
 
 export const useSessao = create<Sessao>()((set) => ({
   ...vazio,

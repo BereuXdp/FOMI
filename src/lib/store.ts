@@ -335,8 +335,13 @@ const doServidorSet = (parte: Partial<Estado>) => {
   doServidor = false;
 };
 
+/** Conta de teste: dá para mexer em tudo, mas nada vai para o servidor (recarregou, voltou ao exemplo). */
+let soTeste = false;
+export const modoTeste = () => soTeste;
+
 export async function carregarPainel() {
-  const d = await api<DocPainel & Pick<Vivo, "pedidos" | "logIntegracoes">>("/api/painel");
+  const { teste, ...d } = await api<DocPainel & Pick<Vivo, "pedidos" | "logIntegracoes"> & { teste?: boolean }>("/api/painel");
+  soTeste = !!teste;
   doServidorSet({ ...d, semSalvar: null });
 }
 
@@ -362,7 +367,8 @@ export function ligarPainel(pronto: () => void, falhou: (e: Error) => void) {
   let carregado = false;
 
   // fechando a página: keepalive deixa a gravação terminar (o navegador só aceita até 64 KB)
-  const salvar = (fechando = false) => {
+  const salvar = async (fechando = false) => {
+    if (soTeste) return;
     const doc = docDe(useLoja.getState());
     return api("/api/painel", "PUT", doc, { keepalive: fechando && JSON.stringify(doc).length < 60_000 })
       .then(() => useLoja.getState().semSalvar && useLoja.setState({ semSalvar: null }))

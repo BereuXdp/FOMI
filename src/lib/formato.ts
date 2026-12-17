@@ -1,4 +1,9 @@
-import type { Escolha, ItemCarrinho, Pagamento, StatusPedido, Tag, TipoEntrega } from "./tipos";
+import type { CampoVisivel, Escolha, ItemCarrinho, Loja, Pagamento, StatusPedido, Tag, TipoEntrega } from "./tipos";
+
+/** Só endereço e WhatsApp aparecem sem o dono pedir. */
+export const MOSTRAR_PADRAO: Record<CampoVisivel, boolean> = { endereco: true, whatsapp: true, horario: false, tempoEntrega: false, taxaEntrega: false, pedidoMinimo: false };
+export const mostra = (loja: Pick<Loja, "mostrar">, c: CampoVisivel) => loja.mostrar?.[c] ?? MOSTRAR_PADRAO[c];
+export const estiloDe = (loja: Pick<Loja, "estilo">) => loja.estilo ?? "delivery";
 
 /** O prato aparece nesta categoria (principal ou uma das outras)? */
 export const naCategoria = (p: { categoriaId: string; outrasCategorias?: string[] }, categoriaId: string) =>

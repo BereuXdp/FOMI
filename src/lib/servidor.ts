@@ -96,8 +96,12 @@ export async function trocarLojaAtiva(lojaId: number) {
 
 export const contaPublica = (u: Omit<Usuario, "loja_ativa">) => ({
   email: u.email, nome: u.nome, telefone: u.telefone, senhaTrocadaEm: u.senha_trocada_em ? Number(u.senha_trocada_em) : undefined,
-  whatsapp: u.whatsapp, whatsappOk: u.whatsapp_ok, admin: ehAdmin(u),
+  whatsapp: u.whatsapp, whatsappOk: u.whatsapp_ok, admin: ehAdmin(u), teste: ehTeste(u),
 });
+
+/** A conta de teste só olha: o cardápio dela é o exemplo do site, então o painel não grava nada. */
+export const ehTeste = (u: { email: string }) => u.email === EMAIL_TESTE;
+export const erroTeste = () => erro("Na conta de teste nada fica salvo. Crie sua conta grátis para guardar o seu cardápio.", 403);
 
 // ------------------------------------------------------------------ lojas
 
@@ -125,7 +129,7 @@ export function docVazio(slug: string, nome = "Minha loja"): Doc {
   return {
     loja: {
       ...LOJA_DEMO, slug, nome, descricao: "", logoEmoji: "🍽️", capa: "", whatsapp: "", endereco: "", horario: "",
-      tempoEntrega: "", taxaEntrega: 0, pedidoMinimo: 0, mesas: 0, etiquetas: [],
+      tempoEntrega: "", taxaEntrega: 0, pedidoMinimo: 0, mesas: 0, etiquetas: [], estilo: "gourmet",
     },
     categorias: [],
     produtos: [],

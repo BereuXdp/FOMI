@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
-import { comPlano, comPosicoes, donoAtual, erro, logsDa, posicoesDa, type Doc } from "@/lib/servidor";
+import { comPlano, comPosicoes, donoAtual, erro, logsDa, posicoesDa, type Doc, ehTeste, erroTeste } from "@/lib/servidor";
 import type { Pedido } from "@/lib/tipos";
 
 // shortcut: o painel recebe os últimos 500 pedidos; com mais movimento, paginar o histórico do dashboard.
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const { id, dados } = dono.loja;
   const [pedidos, posicoes, logIntegracoes] = await Promise.all([pedidosDa(id), posicoesDa(id), logsDa(id)]);
   if (new URL(req.url).searchParams.get("so") === "vivo") return NextResponse.json({ pedidos, posicoes, logIntegracoes });
-  return NextResponse.json({ ...comPlano(dados), entregadores: comPosicoes(dados.entregadores, posicoes), pedidos, logIntegracoes });
+  return NextResponse.json({ ...comPlano(dados), entregadores: comPosicoes(dados.entregadores, posicoes), pedidos, logIntegracoes, teste: ehTeste(dono.usuario) });
 }
 
 const lista = (v: unknown) => Array.isArray(v);
@@ -26,6 +26,7 @@ const objeto = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v)
 export async function PUT(req: Request) {
   const dono = await donoAtual();
   if (!dono) return erro("Entre de novo.", 401);
+  if (ehTeste(dono.usuario)) return erroTeste();
   const bruto = await req.text();
   if (bruto.length > 8_000_000) return erro("Dados grandes demais. Use fotos menores.", 413);
   let b: Doc;

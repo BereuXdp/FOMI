@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { donoAtual, erro } from "@/lib/servidor";
+import { donoAtual, erro, ehTeste, erroTeste } from "@/lib/servidor";
 
 /**
  * Ponte com a API oficial do iFood (Merchant API).
@@ -57,7 +57,9 @@ async function chamar(c: Credenciais, caminho: string, init: RequestInit = {}) {
 const lista = <T,>(d: unknown): T[] => (Array.isArray(d) ? d : Array.isArray((d as { data?: T[] })?.data) ? (d as { data: T[] }).data : []);
 
 export async function POST(req: Request) {
-  if (!(await donoAtual())) return erro("Entre de novo.", 401);
+  const dono = await donoAtual();
+  if (!dono) return erro("Entre de novo.", 401);
+  if (ehTeste(dono.usuario)) return erroTeste();
   let p: Pedido;
   try { p = await req.json(); } catch { return NextResponse.json({ erro: "Pedido inválido." }, { status: 400 }); }
   if (!p.clientId || !p.clientSecret || !p.merchantId)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { modoTeste } from "./store";
 
 /** Lê uma imagem do computador e devolve reduzida (JPEG), para a foto não pesar no celular do cliente. */
 function reduzir(arquivo: File, largura: number): Promise<Blob> {
@@ -23,6 +24,8 @@ function reduzir(arquivo: File, largura: number): Promise<Blob> {
 /** Reduz, envia para o servidor e devolve o endereço da imagem guardada. */
 export async function enviarImagem(arquivo: File, largura = 900): Promise<string> {
   const corpo = await reduzir(arquivo, largura);
+  // conta de teste: a foto fica só neste navegador
+  if (modoTeste()) return URL.createObjectURL(corpo);
   const r = await fetch("/api/painel/imagens", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: corpo });
   const d = await r.json().catch(() => null);
   if (!r.ok) throw new Error(d?.erro ?? `Erro ${r.status} ao enviar a imagem.`);

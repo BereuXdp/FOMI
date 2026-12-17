@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
-import { MAX_CARDAPIOS, donoAtual, erro, novaLoja, trocarLojaAtiva } from "@/lib/servidor";
+import { MAX_CARDAPIOS, donoAtual, erro, novaLoja, trocarLojaAtiva, ehTeste, erroTeste } from "@/lib/servidor";
 
-type Item = { id: number; slug: string; nome: string; produtos: number };
+type Item = { id: number; slug: string; nome: string; estilo: string; produtos: number };
 
 async function lista(usuarioId: number) {
   return q<Item>(
-    "select id, slug, dados->'loja'->>'nome' as nome, jsonb_array_length(dados->'produtos')::int as produtos from lojas where usuario_id = $1 order by id",
+    "select id, slug, dados->'loja'->>'nome' as nome, coalesce(dados->'loja'->>'estilo', 'delivery') as estilo, jsonb_array_length(dados->'produtos')::int as produtos from lojas where usuario_id = $1 order by id",
     [usuarioId],
   );
 }
@@ -22,6 +22,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const dono = await donoAtual();
   if (!dono) return erro("Entre de novo.", 401);
+  if (ehTeste(dono.usuario)) return erroTeste();
   const b = await req.json().catch(() => ({}));
   const nome = typeof b.nome === "string" ? b.nome.trim().slice(0, 60) : "";
   if (nome.length < 2) return erro("Dê um nome para o cardápio.");
@@ -46,6 +47,7 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   const dono = await donoAtual();
   if (!dono) return erro("Entre de novo.", 401);
+  if (ehTeste(dono.usuario)) return erroTeste();
   const { id } = await req.json().catch(() => ({}));
   const todas = await lista(dono.usuario.id);
   if (!todas.some((x) => x.id === Number(id))) return erro("Cardápio não encontrado.", 404);

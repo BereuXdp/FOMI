@@ -12,7 +12,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MARCA } from "@/lib/marca";
 import { FomiNome, FomiSelo } from "@/components/Logo";
-import { TrocarCardapio } from "@/components/Cardapios";
 import { ConfirmarWhatsapp } from "@/components/ConfirmarWhatsapp";
 import { abertaAgora } from "@/lib/horario";
 import { ligarPainel, useLoja, useMontado } from "@/lib/store";
@@ -49,7 +48,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const caminho = usePathname();
   const montado = useMontado();
   const router = useRouter();
-  const { email, nome: nomeConta, sair, carregado, carregar, whatsappOk, admin } = useSessao();
+  const { email, nome: nomeConta, sair, carregado, carregar, whatsappOk, admin, teste } = useSessao();
   useEffect(() => { if (!carregado) carregar(); }, [carregado, carregar]);
   // painel só para quem entrou
   useEffect(() => {
@@ -181,7 +180,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        {!recolhido && montado && pronto && <TrocarCardapio escuro={escuro} className="mt-5" />}
 
         {/* Busca */}
         {recolhido ? (
@@ -322,8 +320,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </div>
 
       <main className="min-w-0 flex-1 p-4 md:p-8">
+        {teste && (
+          <div role="status" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-950">
+            <p className="flex-1"><b>Modo teste:</b> mexa à vontade, mas nada fica salvo. Ao recarregar a página, tudo volta ao exemplo.</p>
+            <Link href="/entrar?modo=criar" onClick={() => sair()} className="rounded-full bg-amber-950 px-4 py-2 font-bold text-amber-50">Criar minha conta grátis</Link>
+          </div>
+        )}
         {/* no celular o botão de abrir/fechar fica no topo da página */}
-        {montado && pronto && <TrocarCardapio className="mb-3 md:hidden" />}
         {montado && email && (
           <div className="mb-4 flex gap-2 md:hidden">
             {Alternar({ className: "flex-1" })}

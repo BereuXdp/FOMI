@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
 import { LOJA_DEMO } from "@/lib/demo";
-import { donoAtual, erro } from "@/lib/servidor";
+import { donoAtual, erro, ehTeste, erroTeste } from "@/lib/servidor";
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 
@@ -9,6 +9,7 @@ const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 export async function PATCH(req: Request) {
   const dono = await donoAtual();
   if (!dono) return erro("Entre de novo.", 401);
+  if (ehTeste(dono.usuario)) return erroTeste();
   const { slug } = await req.json().catch(() => ({}));
   if (typeof slug !== "string" || !SLUG.test(slug) || slug.includes("--"))
     return erro("Use de 3 a 40 letras minúsculas, números e hífen (sem acento, sem espaço, sem hífen no começo ou no fim).");

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { q } from "@/lib/db";
-import { donoAtual, erro, idForte } from "@/lib/servidor";
+import { donoAtual, erro, idForte, ehTeste, erroTeste } from "@/lib/servidor";
 
 const TIPOS = ["image/jpeg", "image/png", "image/webp"];
 const MAX = 3 * 1024 * 1024;
@@ -12,6 +12,7 @@ const MAX = 3 * 1024 * 1024;
 export async function POST(req: Request) {
   const dono = await donoAtual();
   if (!dono) return erro("Entre de novo.", 401);
+  if (ehTeste(dono.usuario)) return erroTeste();
   const tipo = req.headers.get("content-type") ?? "";
   if (!TIPOS.includes(tipo)) return erro("Envie uma imagem JPG, PNG ou WebP.");
   const dados = Buffer.from(await req.arrayBuffer());

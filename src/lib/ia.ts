@@ -1,5 +1,5 @@
 import "server-only";
-import { ROTULO_TAG, brl, naCategoria } from "./formato";
+import { ROTULO_TAG, brl, mostra, naCategoria } from "./formato";
 import type { lojaPublica } from "./servidor";
 
 type Publica = ReturnType<typeof lojaPublica>;
@@ -23,6 +23,19 @@ function cardapioEmTexto({ loja, categorias, produtos }: Publica) {
     .join("\n");
 }
 
+/** Só o que o dono deixou visível no cardápio. */
+function sobreLoja(loja: Publica["loja"]) {
+  return [
+    loja.aberta ? "aberta agora" : `fechada agora${loja.abreEm ? `, abre ${loja.abreEm}` : ""}`,
+    mostra(loja, "horario") && loja.horario && `horário: ${loja.horario}`,
+    mostra(loja, "endereco") && loja.endereco && `endereço: ${loja.endereco}`,
+    mostra(loja, "whatsapp") && loja.whatsapp && `WhatsApp: +${loja.whatsapp}`,
+    mostra(loja, "taxaEntrega") && `taxa de entrega: ${brl(loja.taxaEntrega)}`,
+    mostra(loja, "tempoEntrega") && loja.tempoEntrega && `tempo de entrega: ${loja.tempoEntrega}`,
+    mostra(loja, "pedidoMinimo") && `pedido mínimo: ${brl(loja.pedidoMinimo)}`,
+  ].filter(Boolean).join("; ") + ".";
+}
+
 function instrucoes(d: Publica) {
   const { loja } = d;
   return `Você é o atendente virtual do cardápio de "${loja.nome}". Fale em português do Brasil, de forma simpática e curta (até 3 frases).
@@ -30,8 +43,7 @@ Ajude o cliente a escolher pratos DESTE cardápio. Nunca invente pratos, preços
 Para restrições (sem leite, sem glúten, vegano, alergias), use as etiquetas e a descrição. Se a informação não estiver clara, diga que não dá para garantir e sugira confirmar com a loja.
 Se perguntarem algo que não tem a ver com a loja ou a comida, responda gentilmente que só ajuda com o cardápio.
 
-Sobre a loja: ${loja.aberta ? "aberta agora" : `fechada agora${loja.abreEm ? `, abre ${loja.abreEm}` : ""}`}. Horário: ${loja.horario || "não informado"}. Endereço: ${loja.endereco || "não informado"}.
-Entrega: ${brl(loja.taxaEntrega)}, tempo ${loja.tempoEntrega || "não informado"}, pedido mínimo ${brl(loja.pedidoMinimo)}. ${loja.aceitaRetirada ? "Aceita retirada." : ""}
+Sobre a loja (o que não estiver aqui, diga que não sabe e sugira falar com a loja): ${sobreLoja(loja)}
 
 Cardápio (id | nome | categoria | preço | ...):
 ${cardapioEmTexto(d)}

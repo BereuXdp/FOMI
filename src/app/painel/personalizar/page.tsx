@@ -1,13 +1,15 @@
 "use client";
 
-import { Check, ImagePlus } from "lucide-react";
+import { Check, Eye, EyeOff, ImagePlus } from "lucide-react";
+import { TrocarCardapio } from "@/components/Cardapios";
+import { estiloDe, mostra } from "@/lib/formato";
 import { useEffect, useState } from "react";
 import { PreviaCelular } from "@/components/PreviaCelular";
 import { Campo, estiloInput } from "@/components/ui";
 import { useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
 import { DIAS, resumoHorario } from "@/lib/horario";
-import type { Horarios, Loja, Recursos, Tema, Turno } from "@/lib/tipos";
+import type { CampoVisivel, Estilo, Horarios, Loja, Recursos, Tema, Turno } from "@/lib/tipos";
 
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -78,9 +80,42 @@ export default function Personalizar() {
         <div>
           <h1 className="font-display text-3xl font-extrabold">Personalizar</h1>
           <p className="text-suave">Mude o que quiser e veja na prévia ao lado. Só vai para o cardápio quando você clicar em Salvar.</p>
+          <TrocarCardapio rotulo="Personalizando:" className="mt-3" />
         </div>
 
         <div key={versao} className="space-y-5">
+        <Bloco titulo="Tema">
+          <p className="-mt-2 text-sm text-suave">Cada cardápio tem o seu tema. O link e o QR code continuam os mesmos.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ["gourmet", "Gourmet", "Para restaurante: letras finas, preços pontilhados e uma foto grande por seção.", "#032b1a", "#fffdf4", "#d6c6a3"],
+              ["delivery", "Delivery", "Jeito de app de pedidos: fotos dos pratos, botões grandes, reels e destaques.", "#ffffff", "#1a1a1a", loja.cor],
+            ] as [Estilo, string, string, string, string, string][]).map(([v, t, d, fundo, texto, destaque]) => {
+              const sim = estiloDe(loja) === v;
+              return (
+                <button key={v} onClick={() => salvarLoja({ estilo: v })} aria-pressed={sim} className={`overflow-hidden rounded-2xl border-2 text-left transition ${sim ? "border-tinta" : "border-linha hover:border-suave"}`}>
+                  <span className="flex h-24 flex-col justify-end gap-1.5 p-3" style={{ background: fundo, color: texto }}>
+                    {v === "gourmet" ? (
+                      <>
+                        <span className="font-serif text-2xl font-light uppercase leading-none tracking-tight">Massas <i className="normal-case">artesanais</i></span>
+                        <span className="flex items-baseline gap-1.5 text-[11px]"><span className="font-serif">Ravioli</span><span className="flex-1 border-b border-dotted border-current opacity-40" /><b style={{ color: destaque }}>56</b></span>
+                      </>
+                    ) : (
+                      <span className="flex gap-1.5">
+                        {[0, 1, 2].map((i) => <span key={i} className="h-14 flex-1 rounded-lg bg-black/10" style={i === 0 ? { background: destaque } : undefined} />)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex items-start gap-2 p-3">
+                    <span className="flex-1"><b className="block">{t}</b><span className="text-sm text-suave">{d}</span></span>
+                    {sim && <Check className="size-5 shrink-0 text-green-600" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Bloco>
+
         <Bloco titulo="Marca">
           <div className="flex gap-4">
             <label className="relative grid size-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl text-4xl" style={{ background: loja.cor }}>
@@ -94,7 +129,7 @@ export default function Personalizar() {
             </div>
           </div>
           <Campo rotulo="Descrição curta"><input className={estiloInput} value={loja.descricao} onChange={(e) => salvarLoja({ descricao: e.target.value })} /></Campo>
-          <div>
+          {estiloDe(loja) === "delivery" && <div>
             <p className="mb-2 text-sm font-semibold">Cor principal</p>
             <div className="flex flex-wrap items-center gap-2">
               {CORES.map((c) => (
@@ -104,7 +139,7 @@ export default function Personalizar() {
                 Outra <input type="color" value={loja.cor} onChange={(e) => salvarLoja({ cor: e.target.value })} className="size-6 cursor-pointer rounded-full border-0 bg-transparent" />
               </label>
             </div>
-          </div>
+          </div>}
           <div>
             <p className="mb-2 text-sm font-semibold">Foto de capa</p>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-linha p-3">
@@ -116,7 +151,7 @@ export default function Personalizar() {
           </div>
         </Bloco>
 
-        <Bloco titulo="Aparência">
+        {estiloDe(loja) === "delivery" && <Bloco titulo="Aparência">
           <Campo rotulo="Como mostrar os produtos">
             <Opcoes valor={loja.tema.layout} mudar={(v) => tema({ layout: v })} opcoes={[["lista", "Lista com foto"], ["grade", "Grade"], ["destaque", "Fotos grandes"]]} />
           </Campo>
@@ -129,7 +164,7 @@ export default function Personalizar() {
           <Campo rotulo="Cantos">
             <Opcoes valor={loja.tema.cantos} mudar={(v) => tema({ cantos: v })} opcoes={[["arredondado", "Arredondados"], ["reto", "Retos"]]} />
           </Campo>
-        </Bloco>
+        </Bloco>}
 
         <Bloco titulo="O que aparece no cardápio">
           {([
@@ -157,6 +192,21 @@ export default function Personalizar() {
             <Campo rotulo="Tempo de entrega"><input className={estiloInput} value={loja.tempoEntrega} onChange={(e) => salvarLoja({ tempoEntrega: e.target.value })} /></Campo>
             <Campo rotulo="Taxa de entrega (R$)"><input inputMode="decimal" className={estiloInput} defaultValue={loja.taxaEntrega} onChange={(e) => salvarLoja({ taxaEntrega: num(e.target.value) })} /></Campo>
             <Campo rotulo="Pedido mínimo (R$)"><input inputMode="decimal" className={estiloInput} defaultValue={loja.pedidoMinimo} onChange={(e) => salvarLoja({ pedidoMinimo: num(e.target.value) })} /></Campo>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">O cliente vê no cardápio</p>
+            <p className="mb-2 text-sm text-suave">Toque para mostrar ou esconder. Escondido, continua guardado aqui.</p>
+            <div className="flex flex-wrap gap-2">
+              {([["endereco", "Endereço"], ["whatsapp", "WhatsApp"], ["horario", "Horário"], ["tempoEntrega", "Tempo de entrega"], ["taxaEntrega", "Taxa de entrega"], ["pedidoMinimo", "Pedido mínimo"]] as [CampoVisivel, string][]).map(([c, t]) => {
+                const sim = mostra(loja, c);
+                return (
+                  <button key={c} aria-pressed={sim} onClick={() => salvarLoja({ mostrar: { ...loja.mostrar, [c]: !sim } })}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${sim ? "border-tinta bg-tinta text-white" : "border-linha text-suave"}`}>
+                    {sim ? <Eye className="size-4" /> : <EyeOff className="size-4" />} {t}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <HorarioSemana loja={loja} salvarLoja={salvarLoja} />
           <label className="flex items-center gap-2 text-sm font-semibold">

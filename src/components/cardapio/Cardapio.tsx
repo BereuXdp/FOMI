@@ -10,7 +10,7 @@ import { FomiLogo } from "@/components/Logo";
 import { TemaLoja } from "@/components/TemaLoja";
 import { usePlano, usePodePedir } from "@/components/plano";
 import { Avatar, Campo, Folha, estiloInput, useDialogo } from "@/components/ui";
-import { brl, naCategoria, novoId, somaItens } from "@/lib/formato";
+import { brl, estiloDe, mostra, naCategoria, novoId, somaItens } from "@/lib/formato";
 import { NomeEtiqueta } from "@/lib/etiquetas";
 import { abertaAgora, categoriaVisivel } from "@/lib/horario";
 import type { DadosPrevia } from "@/components/PreviaCelular";
@@ -18,6 +18,7 @@ import { abrirLoja, useEu, useGrupoAoVivo, useLoja } from "@/lib/store";
 import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
 import { Assistente } from "./Assistente";
+import { Gourmet } from "./Gourmet";
 import { MontaPraMim } from "./MontaPraMim";
 import { ProdutoFolha } from "./ProdutoFolha";
 import { Reels, useFavoritos } from "./Reels";
@@ -196,9 +197,13 @@ function Tela() {
 
   const r = loja.recursos;
   const layout = loja.tema.layout;
+  const gourmet = estiloDe(loja) === "gourmet";
 
   return (
-    <TemaLoja loja={loja} className="pb-28">
+    <TemaLoja loja={loja} className={gourmet ? "" : "pb-28"}>
+      {gourmet ? (
+        <Gourmet loja={loja} categorias={categorias} produtos={filtrados} busca={busca} setBusca={setBusca} abrir={setAberto} pro={pro} mesa={mesa} />
+      ) : (
       <div className="mx-auto max-w-3xl">
         {/* Capa */}
         <header className="relative">
@@ -223,16 +228,19 @@ function Tela() {
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              <span className={`flex items-center gap-1.5 font-bold ${abertaAgora(loja) ? "text-green-700" : "text-red-600"}`}>
-                <span className={`size-2 rounded-full ${abertaAgora(loja) ? "bg-green-600" : "bg-red-500"}`} />
-                {abertaAgora(loja) ? "Aberto agora" : loja.abreEm ? `Fechado · abre ${loja.abreEm}` : "Fechado"}
-              </span>
-              <span className="flex items-center gap-1.5 text-suave"><Clock className="size-4" /> {loja.tempoEntrega}</span>
-              <span className="text-suave">Entrega {brl(loja.taxaEntrega)}</span>
-              <span className="text-suave">Mínimo {brl(loja.pedidoMinimo)}</span>
-              <span className="flex items-center gap-1.5 text-suave"><MapPin className="size-4" /> {loja.endereco}</span>
+              {/* fechada aparece sempre: o cliente precisa saber */}
+              {(mostra(loja, "horario") || !abertaAgora(loja)) && (
+                <span className={`flex items-center gap-1.5 font-bold ${abertaAgora(loja) ? "text-green-700" : "text-red-600"}`}>
+                  <span className={`size-2 rounded-full ${abertaAgora(loja) ? "bg-green-600" : "bg-red-500"}`} />
+                  {abertaAgora(loja) ? "Aberto agora" : loja.abreEm ? `Fechado · abre ${loja.abreEm}` : "Fechado"}
+                </span>
+              )}
+              {mostra(loja, "tempoEntrega") && loja.tempoEntrega && <span className="flex items-center gap-1.5 text-suave"><Clock className="size-4" /> {loja.tempoEntrega}</span>}
+              {mostra(loja, "taxaEntrega") && <span className="text-suave">Entrega {loja.taxaEntrega ? brl(loja.taxaEntrega) : "grátis"}</span>}
+              {mostra(loja, "pedidoMinimo") && loja.pedidoMinimo > 0 && <span className="text-suave">Mínimo {brl(loja.pedidoMinimo)}</span>}
+              {mostra(loja, "endereco") && loja.endereco && <span className="flex items-center gap-1.5 text-suave"><MapPin className="size-4" /> {loja.endereco}</span>}
             </div>
-            {podePedir && loja.whatsapp && (
+            {mostra(loja, "whatsapp") && loja.whatsapp && (
               <div className="mt-4 flex gap-2 border-t border-linha pt-4">
                 <a
                   href={`https://wa.me/${loja.whatsapp}?text=${encodeURIComponent(`Olá, ${loja.nome}! Vim pelo cardápio digital${mesa ? ` (mesa ${mesa})` : ""}.`)}`}
@@ -399,7 +407,7 @@ function Tela() {
         {busca && !filtrados.length && <p className="px-4 py-10 text-center text-suave">Nada encontrado para “{busca}”.</p>}
 
         <footer className="px-4 py-10 text-center text-xs text-suave">
-          {loja.horario} · <Link href="/painel" className="underline">Sou o dono</Link>
+          {mostra(loja, "horario") && loja.horario && <>{loja.horario} · </>}<Link href="/painel" className="underline">Sou o dono</Link>
           {!pro && (
             <Link href="/" className="mx-auto mt-4 flex w-fit items-center gap-1.5 rounded-full border border-linha bg-white px-3 py-1.5 font-semibold text-[#1a1a1a]">
               Feito com <FomiLogo tamanho={18} /> · crie o seu grátis
@@ -407,6 +415,7 @@ function Tela() {
           )}
         </footer>
       </div>
+      )}
 
       {/* Barra da sacola */}
       {podePedir && qtd > 0 && (
@@ -430,7 +439,7 @@ function Tela() {
       {r.assistente !== false && !chat && (
         <button
           onClick={() => setChat({})}
-          className={`fixed right-4 z-40 flex items-center gap-2 rounded-full bg-tinta py-2.5 pl-2.5 pr-4 text-sm font-bold text-fundo shadow-xl transition-[bottom] duration-200 ${podePedir && qtd > 0 ? "bottom-24" : "bottom-5"}`}
+          className={`fixed right-4 z-40 flex items-center gap-2 rounded-full py-2.5 pl-2.5 pr-4 text-sm font-bold shadow-xl ${gourmet ? "bg-[#1b3c1c] text-[#fffdf4]" : "bg-tinta text-fundo"} transition-[bottom] duration-200 ${podePedir && qtd > 0 ? "bottom-24" : "bottom-5"}`}
         >
           <span className="bg-cor grid size-8 place-items-center rounded-full text-white"><ChefHat className="size-4" /></span>
           Me ajuda a escolher

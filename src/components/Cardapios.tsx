@@ -1,18 +1,18 @@
 "use client";
 
-import { Check, ChevronsUpDown, Loader2, Plus, Store, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Loader2, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { estiloDe } from "@/lib/formato";
 import { Folha, estiloInput, useDialogo } from "@/components/ui";
 import { api } from "@/lib/api";
 import { salvarJa, useLoja } from "@/lib/store";
 
-type Item = { id: number; slug: string; nome: string; produtos: number };
+type Item = { id: number; slug: string; nome: string; estilo: string; produtos: number };
 
-/** Troca entre os cardápios da conta (filiais, eventos…) e cria um novo. */
-export function TrocarCardapio({ escuro = false, className = "" }: { escuro?: boolean; className?: string }) {
+/** Os cardápios da conta (filiais, eventos…) lado a lado, com o tema de cada um: abre, cria e apaga. */
+export function TrocarCardapio({ rotulo = "Seus cardápios:", className = "" }: { rotulo?: string; className?: string }) {
   const nomeAtual = useLoja((s) => s.loja.nome);
   const temProdutos = useLoja((s) => s.produtos.length > 0);
-  const [aberto, setAberto] = useState(false);
   const [lista, setLista] = useState<{ lojas: Item[]; ativa: number; max: number } | null>(null);
   const [criando, setCriando] = useState(false);
   const [nome, setNome] = useState("");
@@ -20,16 +20,9 @@ export function TrocarCardapio({ escuro = false, className = "" }: { escuro?: bo
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const { confirmar, dialogo } = useDialogo();
-  const caixa = useRef<HTMLDivElement>(null);
 
   const carregar = () => api<{ lojas: Item[]; ativa: number; max: number }>("/api/painel/lojas").then(setLista, () => {});
   useEffect(() => { carregar(); }, []);
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: MouseEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
-    document.addEventListener("mousedown", fora);
-    return () => document.removeEventListener("mousedown", fora);
-  }, [aberto]);
 
   // o painel inteiro recarrega com o outro cardápio
   const rodar = async (f: () => Promise<unknown>) => {
@@ -38,7 +31,7 @@ export function TrocarCardapio({ escuro = false, className = "" }: { escuro?: bo
     try {
       await salvarJa();
       await f();
-      location.assign("/painel/cardapio");
+      location.assign(location.pathname); // continua na mesma tela, já com o outro cardápio
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu certo.");
       setOcupado(false);
@@ -60,53 +53,45 @@ export function TrocarCardapio({ escuro = false, className = "" }: { escuro?: bo
     }
   };
 
-  const varios = (lista?.lojas.length ?? 1) > 1;
+  const estiloAtual = useLoja((s) => estiloDe(s.loja));
+  const lojas = lista?.lojas ?? [];
   return (
-    <div ref={caixa} className={`relative ${className}`}>
-      <button
-        onClick={() => setAberto((a) => !a)}
-        aria-expanded={aberto}
-        aria-label="Trocar de cardápio"
-        className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm ${escuro ? "border-white/10 hover:bg-white/5" : "border-linha bg-white hover:bg-fundo"}`}
-      >
-        <Store className="size-4 shrink-0 opacity-70" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold opacity-60">{varios ? `Cardápio (${lista?.lojas.length})` : "Cardápio"}</span>
-          <b className="block truncate">{nomeAtual}</b>
-        </span>
-        <ChevronsUpDown className="size-4 shrink-0 opacity-60" />
-      </button>
-
-      {aberto && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-linha bg-white text-tinta shadow-xl">
-          <ul className="max-h-72 overflow-y-auto py-1">
-            {lista?.lojas.map((l) => (
-              <li key={l.id} className="group flex items-center">
-                <button disabled={ocupado || l.id === lista.ativa} onClick={() => abrir(l.id)} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-fundo disabled:hover:bg-transparent">
-                  <span className="min-w-0 flex-1">
-                    <b className="block truncate">{l.id === lista.ativa ? nomeAtual : l.nome}</b>
-                    <span className="block truncate text-xs text-suave">/{l.slug} · {l.produtos} prato{l.produtos === 1 ? "" : "s"}</span>
-                  </span>
-                  {l.id === lista.ativa && <Check className="size-4 shrink-0 text-green-600" aria-label="Aberto agora" />}
+    <div className={className}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm font-semibold text-suave">{rotulo}</span>
+        {(lojas.length ? lojas : [{ id: 0, slug: "", nome: nomeAtual, estilo: estiloAtual, produtos: 0 }]).map((l) => {
+          const ativo = !lista || l.id === lista.ativa;
+          const estilo = ativo ? estiloAtual : l.estilo;
+          return (
+            <span key={l.id} className={`flex items-center rounded-full border ${ativo ? "border-tinta bg-tinta text-white" : "border-linha bg-white"}`}>
+              <button
+                disabled={ocupado || ativo}
+                onClick={() => abrir(l.id)}
+                aria-current={ativo || undefined}
+                title={ativo ? "Cardápio aberto agora" : `Abrir “${l.nome}”`}
+                className={`flex items-center gap-2 py-2 pl-3.5 text-sm font-bold ${ativo ? "pr-3.5" : "pr-2 hover:opacity-70"}`}
+              >
+                {ativo && <Check className="size-4" />}
+                <span className="max-w-48 truncate">{ativo ? nomeAtual : l.nome}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${ativo ? "bg-white/15" : "bg-fundo text-suave"}`}>{estilo === "gourmet" ? "Gourmet" : "Delivery"}</span>
+              </button>
+              {!ativo && (
+                <button onClick={() => apagar(l)} aria-label={`Apagar ${l.nome}`} className="mr-1 grid size-7 place-items-center rounded-full text-suave hover:bg-red-50 hover:text-red-600">
+                  <Trash2 className="size-3.5" />
                 </button>
-                {l.id !== lista.ativa && (
-                  <button onClick={() => apagar(l)} aria-label={`Apagar ${l.nome}`} className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-suave hover:bg-red-50 hover:text-red-600">
-                    <Trash2 className="size-4" />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          {erro && !criando && <p className="px-3 pb-2 text-xs font-semibold text-red-600">{erro}</p>}
-          <button
-            disabled={!lista || lista.lojas.length >= lista.max}
-            onClick={() => { setAberto(false); setCriando(true); setNome(""); setErro(""); }}
-            className="flex w-full items-center gap-2 border-t border-linha px-3 py-3 text-sm font-bold hover:bg-fundo disabled:opacity-40"
-          >
-            <Plus className="size-4" /> Novo cardápio
-          </button>
-        </div>
-      )}
+              )}
+            </span>
+          );
+        })}
+        <button
+          disabled={!lista || lojas.length >= lista.max}
+          onClick={() => { setCriando(true); setNome(""); setErro(""); }}
+          className="flex items-center gap-1.5 rounded-full border border-dashed border-suave/50 px-3.5 py-2 text-sm font-bold text-suave hover:border-tinta hover:text-tinta disabled:opacity-40"
+        >
+          {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Novo cardápio
+        </button>
+      </div>
+      {erro && !criando && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{erro}</p>}
 
       <Folha aberta={criando} fechar={() => setCriando(false)} titulo="Novo cardápio" largura="max-w-md">
         <form onSubmit={criar} className="space-y-4 px-5 py-5">
