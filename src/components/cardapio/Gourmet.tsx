@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle, Search } from "lucide-react";
-import { Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FomiLogo } from "@/components/Logo";
@@ -10,7 +10,7 @@ import { abertaAgora } from "@/lib/horario";
 import type { Categoria, Loja, Produto } from "@/lib/tipos";
 
 // a serifada (Fraunces) já vem do layout, como --f-classica
-const sans = Figtree({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--g-sans" });
+const sans = localFont({ src: "../../fontes/figtree.woff2", weight: "300 900", variable: "--g-sans" });
 
 // as cores vêm da loja (paleta e fundo) como variáveis CSS; veja varsGourmet
 const TINTA = "var(--g-escura)";
