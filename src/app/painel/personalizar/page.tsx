@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Eye, EyeOff, ImagePlus, Upload } from "lucide-react";
-import { FONTES_GOOGLE, familiaFonte, useFonteLoja } from "@/lib/fontes";
+import { FONTES_GOOGLE, faceFonte, familiaFonte, useFonteLoja } from "@/lib/fontes";
 import { TrocarCardapio } from "@/components/Cardapios";
 import { PALETAS_GOURMET, paletaGourmet } from "@/components/cardapio/Gourmet";
 import { estiloDe, mostra } from "@/lib/formato";
@@ -50,10 +50,7 @@ function FonteMarca({ loja, salvarLoja }: { loja: Loja; salvarLoja: (x: Partial<
   const gourmet = estiloDe(loja) === "gourmet";
   // cada botão aparece escrito na própria fonte
   useEffect(() => {
-    const l = Object.assign(document.createElement("link"), {
-      rel: "stylesheet",
-      href: `https://fonts.googleapis.com/css2?${FONTES_GOOGLE.map((n) => `family=${encodeURIComponent(n)}`).join("&")}&display=swap`,
-    });
+    const l = Object.assign(document.createElement("style"), { textContent: FONTES_GOOGLE.map(faceFonte).join("") });
     document.head.appendChild(l);
     return () => l.remove();
   }, []);
