@@ -78,6 +78,31 @@ function Folhas({ loja, categorias, produtos, op, qr }: { loja: Loja; categorias
     ) : null;
   };
 
+  const grade = (lista: Produto[], extra = "") => (
+    <div className={`grid gap-x-[10mm] gap-y-[6mm] ${op.colunas === 2 ? "grid-cols-2" : ""} ${extra}`}>
+      {lista.map((p) => (
+        <article key={p.id} className="flex break-inside-avoid gap-3">
+          {m.fotoPrato && p.foto && <img src={p.foto} alt="" className="size-[18mm] shrink-0 rounded object-cover" />}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-2">
+              <h3 className="flex-1 text-[13pt] leading-snug" style={titulo}>
+                {m.codigo && p.codigo && <span className="mr-1.5 font-sans text-[8pt] opacity-60">{p.codigo}</span>}
+                {p.nome}
+              </h3>
+              {p.preco > 0 && <b className="text-[13pt]">{valor(p.preco)}</b>}
+            </div>
+            {m.descricao && p.descricao && <p className="mt-0.5 text-[8.5pt] leading-snug opacity-75">{p.descricao}</p>}
+            {m.selos && p.tags.length > 0 && (
+              <p className="mt-1 flex gap-1.5">
+                {p.tags.map((t) => { const e = etiquetas.find((x) => x.id === t); return e ? <span key={t} title={e.nome}><Icone nome={e.icone} className="size-3" /></span> : null; })}
+              </p>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+
   return (
     <div className="pdf-folhas" style={{ "--pdf-fundo": op.fundo, color: op.escura, fontFamily: "var(--f-moderna), system-ui, sans-serif" } as React.CSSProperties}>
       {m.capa && (
@@ -131,30 +156,13 @@ function Folhas({ loja, categorias, produtos, op, qr }: { loja: Loja; categorias
           <section className="pdf-folha">
             {g.map(({ c, itens }) => (
               <div key={c.id} className="mb-[10mm]">
-                <h2 className="text-[34pt] leading-none" style={titulo}>{c.nome}</h2>
-                <span className="mb-[8mm] mt-3 block h-[2px] w-[40mm]" style={{ background: op.destaque }} />
-                <div className={`grid gap-x-[10mm] gap-y-[6mm] ${op.colunas === 2 ? "grid-cols-2" : ""}`}>
-                  {itens.map((p) => (
-                    <article key={p.id} className="flex break-inside-avoid gap-3">
-                      {m.fotoPrato && p.foto && <img src={p.foto} alt="" className="size-[18mm] shrink-0 rounded object-cover" />}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline gap-2">
-                          <h3 className="flex-1 text-[13pt] leading-snug" style={titulo}>
-                            {m.codigo && p.codigo && <span className="mr-1.5 font-sans text-[8pt] opacity-60">{p.codigo}</span>}
-                            {p.nome}
-                          </h3>
-                          {p.preco > 0 && <b className="text-[13pt]">{valor(p.preco)}</b>}
-                        </div>
-                        {m.descricao && p.descricao && <p className="mt-0.5 text-[8.5pt] leading-snug opacity-75">{p.descricao}</p>}
-                        {m.selos && p.tags.length > 0 && (
-                          <p className="mt-1 flex gap-1.5">
-                            {p.tags.map((t) => { const e = etiquetas.find((x) => x.id === t); return e ? <span key={t} title={e.nome}><Icone nome={e.icone} className="size-3" /></span> : null; })}
-                          </p>
-                        )}
-                      </div>
-                    </article>
-                  ))}
+                {/* título preso à primeira linha de pratos: não fica sozinho no fim da página */}
+                <div className="break-inside-avoid">
+                  <h2 className="text-[34pt] leading-none" style={titulo}>{c.nome}</h2>
+                  <span className="mb-[8mm] mt-3 block h-[2px] w-[40mm]" style={{ background: op.destaque }} />
+                  {grade(itens.slice(0, op.colunas))}
                 </div>
+                {itens.length > op.colunas && grade(itens.slice(op.colunas), "mt-[6mm]")}
               </div>
             ))}
             <Rodape g={g} />
@@ -166,7 +174,7 @@ function Folhas({ loja, categorias, produtos, op, qr }: { loja: Loja; categorias
         <section className="pdf-folha items-center justify-center text-center">
           <h2 className="text-[30pt]" style={titulo}>Veja também no celular</h2>
           <p className="mb-8 mt-2 text-[11pt] opacity-75">Aponte a câmera para o QR code e abra o cardápio com fotos.</p>
-          {qr && <img src={qr} alt="QR code do cardápio" className="size-[60mm]" />}
+          {qr && <img src={qr} alt="QR code do cardápio" className="size-[60mm] rounded-lg" />}
           <div className="mt-10 space-y-1.5 text-[11pt]">
             {loja.endereco && <p>{loja.endereco}</p>}
             {loja.whatsapp && <p>WhatsApp {fone(loja.whatsapp)}</p>}
@@ -221,8 +229,9 @@ export default function ExportarPdf() {
   const [montado, setMontado] = useState(false);
   useEffect(() => {
     setMontado(true);
-    QR.toDataURL(`${location.origin}/loja/${loja.slug}`, { margin: 1, width: 600, color: { dark: op.escura, light: "#00000000" } }).then(setQr);
-  }, [loja.slug, op.escura]);
+        // sempre escuro no branco: QR claro no escuro muita câmera não lê
+    QR.toDataURL(`${location.origin}/loja/${loja.slug}`, { margin: 2, width: 600, color: { dark: "#1a1a1a", light: "#ffffff" } }).then(setQr);
+  }, [loja.slug]);
 
   const baixar = () => {
     // o nome do arquivo salvo vem do título da página
@@ -238,7 +247,7 @@ export default function ExportarPdf() {
   return (
     <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
       {/* A4 sem margem (as margens ficam dentro de cada folha); o fundo do papel segue a cor escolhida */}
-      <style>{`@page{size:A4;margin:0}@media print{html,body{background:${op.fundo}!important}}`}</style>
+      <style>{`@page{size:A4;margin:0}@media print{html,body{background:${op.fundo}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}`}</style>
       <div className="space-y-5">
         <div>
           <Link href="/painel/cardapio" className="inline-flex items-center gap-1 text-sm font-semibold text-suave"><ArrowLeft className="size-4" /> Cardápio</Link>
