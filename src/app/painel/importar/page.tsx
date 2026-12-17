@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Loader2, Store, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Loader2, Search, Store, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { estiloInput, useDialogo } from "@/components/ui";
@@ -27,6 +27,8 @@ export default function Importar() {
   const { confirmar: confirmarDialogo, dialogo } = useDialogo();
   const [enviando, setEnviando] = useState<Record<string, boolean>>({});
   const [avisoFotos, setAvisoFotos] = useState("");
+  const [filtro, setFiltro] = useState<"todos" | "sem-preco" | "sem-foto">("todos");
+  const [busca, setBusca] = useState("");
   const subindo = Object.values(enviando).filter(Boolean).length;
 
   const rodar = async (fn: () => Promise<LinhaImportada[] | void>) => {
@@ -90,12 +92,20 @@ export default function Importar() {
     for (let i = 0; i < pares.length; i += 3) await Promise.all(pares.slice(i, i + 3).map(([id, f]) => fotoDe(id, f)));
   };
   const semPreco = incluidas.filter((l) => !l.preco).length;
-  const catsNovas = [...new Set(incluidas.map((l) => l.categoria))];
+  const comFoto = incluidas.filter((l) => l.foto).length;
+  const catDe = (l: LinhaImportada) => l.categoria.trim() || "Cardápio";
 
-  const confirmar = () => {
+  const confirmar = async () => {
+    if (modo === "substituir" && produtos.length &&
+      !(await confirmarDialogo("Substituir o cardápio?", `Os ${produtos.length} pratos e as categorias de agora saem, e entram os ${incluidas.length} importados.`, "Substituir"))) return;
     const { categorias: c, produtos: p } = paraProdutos(linhas!);
     importar(c, p, modo);
     router.push("/painel/cardapio");
+  };
+  const recomecar = async () => {
+    if (await confirmarDialogo("Começar de novo?", "O que você corrigiu aqui e as fotos colocadas nesta revisão se perdem.", "Começar de novo")) {
+      setLinhas(null); setBruto(""); setAvisoFotos(""); setFiltro("todos"); setBusca("");
+    }
   };
 
   const baixarBackup = () => {
@@ -106,85 +116,148 @@ export default function Importar() {
   };
 
   // ------------------------------------------------------------------ revisão
-  if (linhas?.length)
+  if (linhas?.length) {
+    const termo = busca.trim().toLowerCase();
+    const aparece = (l: LinhaImportada) =>
+      (filtro === "todos" || (filtro === "sem-preco" ? l.incluir && !l.preco : l.incluir && !l.foto)) &&
+      (!termo || `${l.nome} ${l.descricao} ${l.categoria}`.toLowerCase().includes(termo));
+    const nomesCats = [...new Set(linhas.map(catDe))];
+    const grupos = nomesCats.map((nome) => ({ nome, todas: linhas.filter((l) => catDe(l) === nome) })).map((g) => ({ ...g, vistas: g.todas.filter(aparece) }));
+    const renomear = (de: string, para: string) => setLinhas((ls) => ls!.map((l) => (catDe(l) === de ? { ...l, categoria: para } : l)));
+    const marcarGrupo = (nome: string, sim: boolean) => setLinhas((ls) => ls!.map((l) => (catDe(l) === nome ? { ...l, incluir: sim } : l)));
+    const Filtro = ({ v, t, n, alerta = false }: { v: typeof filtro; t: string; n: number; alerta?: boolean }) => (
+      <button
+        onClick={() => setFiltro(v)}
+        aria-pressed={filtro === v}
+        className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${filtro === v ? "border-tinta bg-tinta text-white" : alerta && n ? "border-amber-300 bg-amber-50 text-amber-900" : "border-linha bg-white"}`}
+      >
+        {t} <span className={`rounded-full px-1.5 text-xs ${filtro === v ? "bg-white/20" : "bg-fundo"}`}>{n}</span>
+      </button>
+    );
+
     return (
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto max-w-5xl space-y-5 pb-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
+            <p className="text-sm font-semibold text-[#E8590C]">Passo 2 de 3</p>
             <h1 className="font-display text-3xl font-extrabold">Revise antes de importar</h1>
-            <p className="text-suave">{incluidas.length} produtos em {catsNovas.length} categorias. Clique em qualquer campo para corrigir.</p>
+            <p className="text-suave">Toque em qualquer campo para corrigir. Desmarque o que não quer trazer.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <label className="flex cursor-pointer items-center gap-2 rounded-full bg-tinta px-4 py-2 text-sm font-semibold text-white">
-              <Images className="size-4" /> Adicionar várias fotos
-              <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { variasFotos(e.target.files); e.target.value = ""; }} />
-            </label>
-            <button onClick={() => { setLinhas(null); setBruto(""); setAvisoFotos(""); }} className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Começar de novo</button>
-          </div>
+          <button onClick={recomecar} className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Começar de novo</button>
         </div>
 
-        <p className="rounded-2xl bg-white px-4 py-3 text-sm text-suave shadow-sm">
-          <b className="text-tinta">Fotos:</b> clique no quadrado ao lado de cada prato, ou use <b className="text-tinta">Adicionar várias fotos</b> e escolha todas de uma vez.
-          Se o arquivo tiver o nome do prato (ex.: <code>bacon-duplo.jpg</code>), ele vai sozinho para o prato certo.
-          {avisoFotos && <span className="mt-1 block font-semibold text-tinta">{avisoFotos}</span>}
-        </p>
+        {/* resumo e fotos */}
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              [incluidas.length, `prato${incluidas.length === 1 ? "" : "s"}`, ""],
+              [new Set(incluidas.map(catDe)).size, "categorias", ""],
+              [comFoto, "com foto", incluidas.length ? `${Math.round((comFoto / incluidas.length) * 100)}%` : ""],
+            ].map(([n, t, extra]) => (
+              <div key={String(t)} className="rounded-2xl bg-white p-3 shadow-sm sm:p-4">
+                <p className="text-2xl font-extrabold tabular-nums">{n}</p>
+                <p className="text-sm text-suave">{t}{extra && <span className="ml-1 font-semibold text-tinta">{extra}</span>}</p>
+              </div>
+            ))}
+          </div>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-tinta px-5 py-3 text-white shadow-sm sm:max-w-xs">
+            <Images className="size-6 shrink-0" />
+            <span>
+              <b className="block">Adicionar várias fotos</b>
+              <span className="text-xs text-white/70">Arquivo com o nome do prato vai sozinho para ele (bacon-duplo.jpg → Bacon Duplo)</span>
+            </span>
+            <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { variasFotos(e.target.files); e.target.value = ""; }} />
+          </label>
+        </div>
+        {avisoFotos && <p role="status" className="rounded-2xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">{avisoFotos}</p>}
 
-        {semPreco > 0 && (
-          <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            <AlertTriangle className="size-4 shrink-0" /> {semPreco} produto(s) sem preço. Eles entram como “Esgotado” até você colocar o preço.
+        {/* filtros e busca */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Filtro v="todos" t="Todos" n={linhas.length} />
+          <Filtro v="sem-preco" t="Sem preço" n={semPreco} alerta />
+          <Filtro v="sem-foto" t="Sem foto" n={incluidas.length - comFoto} />
+          <label className="relative ml-auto w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar prato" aria-label="Procurar prato" className="w-full rounded-full border border-linha bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-tinta" />
+          </label>
+        </div>
+        {semPreco > 0 && filtro !== "sem-preco" && (
+          <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <AlertTriangle className="size-4 shrink-0" /> {semPreco} prato{semPreco === 1 ? "" : "s"} sem preço: entra{semPreco === 1 ? "" : "m"} como “Esgotado” até você colocar o preço.
+            <button onClick={() => setFiltro("sem-preco")} className="ml-auto font-bold underline">Ver só esses</button>
           </p>
         )}
 
-        <div className="overflow-x-auto rounded-3xl bg-white shadow-sm">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="border-b border-linha text-left text-xs uppercase text-suave">
-              <tr>
-                <th className="w-10 p-3"><input type="checkbox" checked={incluidas.length === linhas.length} onChange={(e) => setLinhas(linhas.map((l) => ({ ...l, incluir: e.target.checked })))} aria-label="Marcar todos" /></th>
-                <th className="w-16 p-3">Foto</th>
-                <th className="w-24 p-3">Código</th>
-                <th className="p-3">Categoria</th>
-                <th className="p-3">Nome</th>
-                <th className="p-3">Descrição</th>
-                <th className="w-28 p-3">Preço</th>
-                <th className="w-10 p-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-linha">
-              {linhas.map((l) => (
-                <tr key={l.id} className={l.incluir ? "" : "opacity-40"}>
-                  <td className="p-3"><input type="checkbox" checked={l.incluir} onChange={() => m(l.id, { incluir: !l.incluir })} aria-label={`Incluir ${l.nome}`} /></td>
-                  <td className="p-1.5">
-                    <div className="relative size-12">
-                      <label className="grid size-12 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-linha hover:border-tinta" title="Escolher foto">
-                        {enviando[l.id] ? <Loader2 className="size-4 animate-spin text-suave" /> : l.foto ? <img src={l.foto} alt="" className="size-full object-cover" /> : <ImagePlus className="size-4 text-suave" />}
-                        <input type="file" accept="image/*" className="sr-only" aria-label={`Foto de ${l.nome}`} onChange={(e) => { fotoDe(l.id, e.target.files?.[0]); e.target.value = ""; }} />
+        <datalist id="cats-importar">{nomesCats.map((c) => <option key={c} value={c} />)}</datalist>
+
+        {/* pratos por categoria */}
+        {grupos.map((g, gi) => !g.vistas.length ? null : (
+          <section key={gi} className="overflow-hidden rounded-3xl bg-white shadow-sm">
+            <header className="flex items-center gap-3 border-b border-linha bg-fundo/60 px-4 py-3">
+              <input
+                type="checkbox"
+                checked={g.todas.every((l) => l.incluir)}
+                ref={(el) => { if (el) el.indeterminate = g.todas.some((l) => l.incluir) && !g.todas.every((l) => l.incluir); }}
+                onChange={(e) => marcarGrupo(g.nome, e.target.checked)}
+                aria-label={`Marcar todos de ${g.nome}`}
+              />
+              <input
+                value={g.nome}
+                onChange={(e) => renomear(g.nome, e.target.value)}
+                aria-label="Nome da categoria"
+                className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 text-lg font-extrabold hover:bg-white focus:bg-white focus:outline-none"
+              />
+              <span className="shrink-0 text-sm text-suave">{g.todas.filter((l) => l.incluir).length} de {g.todas.length}</span>
+            </header>
+            <ul className="divide-y divide-linha">
+              {g.vistas.map((l) => (
+                <li key={l.id} className={`grid grid-cols-[auto_56px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 [grid-template-areas:'c_f_n_l'_'c_f_p_l'] sm:grid-cols-[auto_56px_minmax(0,1fr)_128px_auto] sm:[grid-template-areas:'c_f_n_p_l'] ${l.incluir ? "" : "opacity-45"}`}>
+                  <input type="checkbox" className="mt-4 [grid-area:c]" checked={l.incluir} onChange={() => m(l.id, { incluir: !l.incluir })} aria-label={`Incluir ${l.nome}`} />
+                  <div className="relative size-14 [grid-area:f]">
+                    <label className={`grid size-14 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 ${l.foto ? "border-transparent" : "border-dashed border-linha"} hover:border-tinta`} title="Escolher foto">
+                      {enviando[l.id] ? <Loader2 className="size-4 animate-spin text-suave" /> : l.foto ? <img src={l.foto} alt="" className="size-full object-cover" /> : <ImagePlus className="size-5 text-suave" />}
+                      <input type="file" accept="image/*" className="sr-only" aria-label={`Foto de ${l.nome}`} onChange={(e) => { fotoDe(l.id, e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                    {l.foto && !enviando[l.id] && (
+                      <button onClick={() => m(l.id, { foto: undefined })} aria-label={`Tirar a foto de ${l.nome}`} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-tinta text-white"><X className="size-3" /></button>
+                    )}
+                  </div>
+                  <div className="min-w-0 [grid-area:n]">
+                    <input className="w-full rounded-lg px-2 py-1 font-bold hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.nome} aria-label="Nome do prato" onChange={(e) => m(l.id, { nome: e.target.value })} />
+                    <input className="w-full rounded-lg px-2 py-1 text-sm text-suave hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.descricao} placeholder="Descrição (opcional)" aria-label={`Descrição de ${l.nome}`} onChange={(e) => m(l.id, { descricao: e.target.value })} />
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pt-1 text-xs text-suave">
+                      <label className="flex items-center gap-1">Categoria
+                        <input list="cats-importar" className="w-32 rounded-md border border-linha bg-white px-1.5 py-0.5 text-tinta focus:border-tinta focus:outline-none" value={l.categoria} aria-label={`Categoria de ${l.nome}`} onChange={(e) => m(l.id, { categoria: e.target.value })} />
                       </label>
-                      {l.foto && !enviando[l.id] && (
-                        <button onClick={() => m(l.id, { foto: undefined })} aria-label={`Tirar a foto de ${l.nome}`} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-tinta text-white"><X className="size-3" /></button>
-                      )}
+                      <label className="flex items-center gap-1">Código
+                        <input className="w-16 rounded-md border border-linha bg-white px-1.5 py-0.5 font-mono text-tinta focus:border-tinta focus:outline-none" value={l.codigo} placeholder="—" aria-label={`Código de ${l.nome}`} onChange={(e) => m(l.id, { codigo: e.target.value })} />
+                      </label>
+                      {l.precosExtras.length > 0 && <span>+ tamanhos: {l.precosExtras.map(brl).join(" · ")}</span>}
+                      {!!l.complementos?.length && <span title={l.complementos.map((g) => g.nome).join(", ")}>+ {l.complementos.length} grupo(s) de complementos</span>}
                     </div>
-                  </td>
-                  <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 font-mono text-xs tabular-nums hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.codigo} placeholder="—" aria-label={`Código de ${l.nome}`} onChange={(e) => m(l.id, { codigo: e.target.value })} /></td>
-                  <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.categoria} onChange={(e) => m(l.id, { categoria: e.target.value })} /></td>
-                  <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 font-semibold hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.nome} onChange={(e) => m(l.id, { nome: e.target.value })} /></td>
-                  <td className="p-1.5"><input className="w-full rounded-lg px-2 py-1.5 text-suave hover:bg-fundo focus:bg-fundo focus:outline-none" value={l.descricao} placeholder="—" onChange={(e) => m(l.id, { descricao: e.target.value })} /></td>
-                  <td className="p-1.5">
+                  </div>
+                  <label className="flex items-center gap-1 rounded-lg px-2 [grid-area:p] sm:mt-1">
+                    <span className="text-sm text-suave">R$</span>
                     <input
-                      className={`w-full rounded-lg px-2 py-1.5 tabular-nums hover:bg-fundo focus:bg-fundo focus:outline-none ${l.preco ? "" : "bg-amber-50"}`}
+                      className={`w-24 rounded-lg px-2 py-1.5 text-right font-semibold tabular-nums hover:bg-fundo focus:bg-fundo focus:outline-none ${l.preco ? "" : "bg-amber-50 ring-1 ring-amber-300"}`}
                       defaultValue={l.preco ? l.preco.toFixed(2).replace(".", ",") : ""}
                       placeholder="0,00"
                       inputMode="decimal"
+                      aria-label={`Preço de ${l.nome}`}
                       onChange={(e) => m(l.id, { preco: Number(e.target.value.replace(",", ".")) || 0 })}
                     />
-                    {l.precosExtras.length > 0 && <span className="block px-2 text-[11px] text-suave">+ tamanhos: {l.precosExtras.map(brl).join(" · ")}</span>}
-                    {!!l.complementos?.length && <span className="block px-2 text-[11px] text-suave" title={l.complementos.map((g) => g.nome).join(", ")}>+ {l.complementos.length} grupo(s) de complementos</span>}
-                  </td>
-                  <td className="p-1.5"><button onClick={() => setLinhas(linhas.filter((x) => x.id !== l.id))} aria-label="Tirar da lista" className="grid size-8 place-items-center rounded-full text-suave hover:text-red-600"><Trash2 className="size-4" /></button></td>
-                </tr>
+                  </label>
+                  <button onClick={() => setLinhas(linhas.filter((x) => x.id !== l.id))} aria-label={`Tirar ${l.nome} da lista`} className="mt-2 grid size-9 place-items-center rounded-full text-suave [grid-area:l] hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </ul>
+          </section>
+        ))}
+        {grupos.every((g) => !g.vistas.length) && (
+          <p className="rounded-3xl bg-white p-8 text-center text-suave shadow-sm">
+            Nenhum prato aqui. <button onClick={() => { setFiltro("todos"); setBusca(""); }} className="font-bold text-tinta underline">Mostrar todos</button>
+          </p>
+        )}
 
         {bruto && (
           <details className="rounded-2xl bg-white p-4 text-sm shadow-sm">
@@ -193,19 +266,24 @@ export default function Importar() {
           </details>
         )}
 
-        <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-3xl bg-tinta p-4 text-white shadow-xl">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-3xl bg-tinta p-3 text-white shadow-xl sm:p-4">
           <div className="flex gap-1 rounded-full bg-white/10 p-1 text-sm">
-            {([["somar", "Somar ao cardápio atual"], ["substituir", "Substituir o cardápio"]] as const).map(([v, t]) => (
-              <button key={v} onClick={() => setModo(v)} className={`rounded-full px-3 py-1.5 font-semibold ${modo === v ? "bg-white text-tinta" : ""}`}>{t}</button>
+            {([["somar", "Somar ao cardápio"], ["substituir", "Substituir tudo"]] as const).map(([v, t]) => (
+              <button key={v} onClick={() => setModo(v)} aria-pressed={modo === v} className={`rounded-full px-3 py-1.5 font-semibold ${modo === v ? "bg-white text-tinta" : ""}`}>{t}</button>
             ))}
           </div>
+          <span className="hidden text-xs text-white/70 md:block">
+            {modo === "somar" ? `Os ${produtos.length} pratos de agora continuam.` : `Os ${produtos.length} pratos de agora saem.`}
+          </span>
           {subindo > 0 && <span className="ml-auto flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Enviando {subindo} foto{subindo === 1 ? "" : "s"}…</span>}
           <button onClick={confirmar} disabled={!incluidas.length || subindo > 0} className={`${subindo ? "" : "ml-auto"} rounded-2xl bg-[#E8590C] px-6 py-3 font-bold disabled:opacity-40`}>
-            Importar {incluidas.length} produtos{incluidas.some((l) => l.foto) ? ` (${incluidas.filter((l) => l.foto).length} com foto)` : ""}
+            Importar {incluidas.length} prato{incluidas.length === 1 ? "" : "s"}{comFoto ? ` (${comFoto} com foto)` : ""}
           </button>
         </div>
+        {dialogo}
       </div>
     );
+  }
 
   // ------------------------------------------------------------------ escolha da fonte
   const Aba = ({ v, icone: Icone, t }: { v: Fonte; icone: React.ElementType; t: string }) => (
