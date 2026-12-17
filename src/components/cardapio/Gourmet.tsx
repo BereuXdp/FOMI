@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle, Search } from "lucide-react";
-import { Figtree, Fraunces } from "next/font/google";
+import { Figtree } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FomiLogo } from "@/components/Logo";
@@ -9,7 +9,7 @@ import { ROTULO_TAG, brl, mostra, naCategoria } from "@/lib/formato";
 import { abertaAgora } from "@/lib/horario";
 import type { Categoria, Loja, Produto } from "@/lib/tipos";
 
-const serif = Fraunces({ subsets: ["latin"], weight: ["300", "400"], style: ["normal", "italic"], variable: "--g-serif" });
+// a serifada (Fraunces) já vem do layout, como --f-classica
 const sans = Figtree({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--g-sans" });
 
 // paleta do tema: verde profundo, creme e gengibre
@@ -76,7 +76,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
   const whats = mostra(loja, "whatsapp") && loja.whatsapp;
 
   return (
-    <div className={`${serif.variable} ${sans.variable} antialiased`} style={{ fontFamily: "var(--g-sans)", background: TINTA, color: CREME }}>
+    <div className={`${sans.variable} antialiased [--g-serif:var(--f-classica)]`} style={{ fontFamily: "var(--g-sans)", background: TINTA, color: CREME }}>
       {/* topo */}
       <section className="relative flex min-h-[62vh] items-end overflow-hidden">
         {loja.capa && <img src={loja.capa} alt="" className="absolute inset-0 size-full object-cover" />}
