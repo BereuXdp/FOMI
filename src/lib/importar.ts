@@ -152,6 +152,13 @@ export function deTexto(texto: string): LinhaImportada[] {
   const precosDe = (l: string) => [...l.matchAll(RE_PRECO)].map((m) => lerPreco(m[1] ?? m[2])).filter((x): x is number => x !== null);
   const semPrecos = (l: string) =>
     l.replace(RE_PRECO, " ").replace(/\.{2,}|_{2,}|…+|-{2,}/g, " ").replace(/\s+/g, " ").replace(/[\s/|:–-]+$/g, "").trim();
+  // nome que ficou esperando um preço que não veio: entra sem preço, para aparecer na revisão
+  // (só se parece nome de prato; telefone, site e e-mail de PDF ficam de fora)
+  const pareceNome = (l: string) => /\p{L}{2}/u.test(l) && l.length <= 60 && !/https?:|www\.|@|\d{4,}|:$/i.test(l);
+  const soltarPendente = () => {
+    if (pendente && pareceNome(pendente.split("§")[0])) saida.push(item(cat, pendente, []));
+    pendente = null;
+  };
   const pareceCategoria = (l: string) =>
     l.length <= 32 && !/[,.;]$/.test(l) && (l === l.toUpperCase() || /^[A-ZÀ-Ú][\wÀ-ú\s&/-]+$/.test(l)) && l.split(" ").length <= 4 && /[A-Za-zÀ-ú]{3}/.test(l);
 
@@ -162,6 +169,7 @@ export function deTexto(texto: string): LinhaImportada[] {
 
     if (precos.length && resto.length >= 2) {
       // "X-Burguer ..... 25,90"
+      soltarPendente();
       saida.push(item(cat, resto, precos));
       pendente = null;
     } else if (precos.length && pendente) {
@@ -177,16 +185,23 @@ export function deTexto(texto: string): LinhaImportada[] {
           // nome + descrição antes do preço
           pendente = `${pendente}§${l}`;
         } else pendente = l;
-      } else if (pareceCategoria(l) && (precosDe(prox).length > 0 || pareceCategoria(prox) === false)) {
+      } else if (pareceCategoria(l) && prox && (l === l.toUpperCase() || precosDe(prox).length > 0 ||
+        // "X-Tudo" + "Pão, carne e ovo" sem preço é prato com descrição, não categoria
+        (!pareceCategoria(prox) && !/,/.test(prox) && prox.length <= 32))) {
+        soltarPendente();
         cat = capitalizar(l);
-        pendente = null;
-      } else if (ultimo && !ultimo.descricao && l.length > 12) {
+      } else if (pendente && !pendente.includes("§") && l.length > 12) {
+        // descrição do prato que ainda não tem preço
+        pendente = `${pendente}§${l}`;
+      } else if (!pendente && ultimo && !ultimo.descricao && l.length > 12) {
         ultimo.descricao = l;
       } else {
+        soltarPendente();
         pendente = l;
       }
     }
   }
+  soltarPendente();
   return saida;
 }
 
@@ -220,7 +235,7 @@ function item(categoria: string, textoBruto: string, precos: number[]): LinhaImp
   const ordenados = [...precos].sort((a, b) => a - b);
   return {
     id: novoId(), incluir: true, categoria, codigo, nome: capitalizar(n.trim()), descricao: d.trim(),
-    preco: ordenados[0], precosExtras: ordenados.slice(1, 4),
+    preco: ordenados[0] ?? 0, precosExtras: ordenados.slice(1, 4),
   };
 }
 
