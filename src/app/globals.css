@@ -119,3 +119,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .botao-tomate { background: #FF5B35; color: #fff; }
 .botao-branco { background: #fff; color: var(--color-tinta); }
 .botao-tinta { background: var(--color-tinta); color: #fff; }
+
+/* cardápio do cliente (e a prévia do painel): rola sem mostrar a barra */
+html.sem-barra, html.sem-barra body { scrollbar-width: none; }
+html.sem-barra::-webkit-scrollbar, html.sem-barra body::-webkit-scrollbar { display: none; }

@@ -37,6 +37,10 @@ function contarAcesso(slug: string, produto?: string) {
 export function Cardapio({ slug }: { slug: string }) {
   const [estado, setEstado] = useState<"carregando" | "ok" | "faltou">("carregando");
   useEffect(() => {
+    document.documentElement.classList.add("sem-barra");
+    return () => document.documentElement.classList.remove("sem-barra");
+  }, []);
+  useEffect(() => {
     abrirLoja(slug).then(() => {
       setEstado("ok");
       if (window.parent !== window) return avisarPrevia();
