@@ -121,5 +121,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .botao-tinta { background: var(--color-tinta); color: #fff; }
 
 /* cardápio do cliente (e a prévia do painel): rola sem mostrar a barra */
-html.sem-barra, html.sem-barra body { scrollbar-width: none; }
-html.sem-barra::-webkit-scrollbar, html.sem-barra body::-webkit-scrollbar { display: none; }
+/* vale para tudo dentro dele: a página, as fileiras que rolam de lado (atalhos, abas) e as janelas */
+html.sem-barra, html.sem-barra * { scrollbar-width: none; }
+html.sem-barra::-webkit-scrollbar, html.sem-barra *::-webkit-scrollbar { display: none; }
