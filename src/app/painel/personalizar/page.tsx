@@ -5,6 +5,7 @@ import { FONTES_GOOGLE, faceFonte, familiaFonte, useFonteLoja } from "@/lib/font
 import { TrocarCardapio } from "@/components/Cardapios";
 import { PALETAS_GOURMET, paletaGourmet } from "@/components/cardapio/Gourmet";
 import { estiloDe, mostra } from "@/lib/formato";
+import { MiniTema } from "@/components/cardapio/MiniTema";
 import { useEffect, useState } from "react";
 import { PreviaCelular } from "@/components/PreviaCelular";
 import { Campo, estiloInput } from "@/components/ui";
@@ -15,7 +16,7 @@ import type { CampoVisivel, Estilo, Horarios, Loja, Recursos, Tema, Turno } from
 
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-const CORES = ["#E8590C", "#E03131", "#C2255C", "#9C36B5", "#1971C2", "#0C8599", "#2F9E44", "#5C940D", "#E67700", "#1A1A1A"];
+const CORES = ["#D9342B", "#E03131", "#C2255C", "#9C36B5", "#1971C2", "#0C8599", "#2F9E44", "#5C940D", "#E67700", "#1A1A1A"];
 
 function Opcoes<T extends string>({ valor, opcoes, mudar }: { valor: T; opcoes: [T, string][]; mudar: (v: T) => void }) {
   return (
@@ -148,12 +149,15 @@ export default function Personalizar() {
             {([
               ["gourmet", "Gourmet", "Para restaurante: letras finas, preços pontilhados e uma foto grande por seção.", "#032b1a", "#fffdf4", "#d6c6a3"],
               ["delivery", "Delivery", "Jeito de app de pedidos: fotos dos pratos, botões grandes, reels e destaques.", "#ffffff", "#1a1a1a", loja.cor],
+              ["minimal", "Minimalista", "Branco e limpo, com muito respiro e a foto pequena ao lado de cada prato.", "#ffffff", "#111111", loja.cor],
+              ["noturno", "Noturno", "Fundo escuro na cor da loja, pratos em cartões com foto redonda e um bloco Sobre a casa.", "#2a1414", "#fbefe3", loja.cor],
+              ["bistro", "Bistrô", "Papel creme, letra serifada e tudo centralizado, como cardápio de café.", "#F6F0E4", "#2b2118", loja.cor],
             ] as [Estilo, string, string, string, string, string][]).map(([v, t, d, fundo, texto, destaque]) => {
               const sim = estiloDe(loja) === v;
               return (
                 <button key={v} onClick={() => salvarLoja({ estilo: v })} aria-pressed={sim} className={`overflow-hidden rounded-2xl border-2 text-left transition ${sim ? "border-tinta" : "border-linha hover:border-suave"}`}>
                   <span className="flex h-24 flex-col justify-end gap-1.5 p-3" style={{ background: fundo, color: texto }}>
-                    {v === "gourmet" ? (
+                    {v !== "gourmet" && v !== "delivery" ? <MiniTema estilo={v} cor={destaque} /> : v === "gourmet" ? (
                       <>
                         <span className="font-serif text-2xl font-light uppercase leading-none tracking-tight">Massas <i className="normal-case">artesanais</i></span>
                         <span className="flex items-baseline gap-1.5 text-[11px]"><span className="font-serif">Ravioli</span><span className="flex-1 border-b border-dotted border-current opacity-40" /><b style={{ color: destaque }}>56</b></span>
@@ -191,7 +195,7 @@ export default function Personalizar() {
             {estiloDe(loja) === "gourmet" && " No Gourmet ela fica no canto de cima, à esquerda."} Arquivo de até {MAX_ORIGINAL_MB} MB; o Fomi reduz sozinho.
           </Dica>
           <Campo rotulo="Descrição curta"><input className={estiloInput} value={loja.descricao} onChange={(e) => salvarLoja({ descricao: e.target.value })} /></Campo>
-          {estiloDe(loja) === "delivery" && <div>
+          {estiloDe(loja) !== "gourmet" && <div>
             <p className="mb-2 text-sm font-semibold">Cor principal</p>
             <div className="flex flex-wrap items-center gap-2">
               {CORES.map((c) => (
@@ -254,12 +258,14 @@ export default function Personalizar() {
             <Opcoes valor={loja.tema.fonte} mudar={(v) => tema({ fonte: v })} opcoes={[["moderna", "Moderna"], ["classica", "Clássica"], ["arredondada", "Arredondada"]]} />
           </Campo>}
           <FonteMarca loja={loja} salvarLoja={salvarLoja} />
+          {["gourmet", "delivery"].includes(estiloDe(loja)) && <>
           <Campo rotulo={estiloDe(loja) === "gourmet" ? "Fundo do cardápio" : "Fundo"}>
             <Opcoes valor={loja.tema.fundo} mudar={(v) => tema({ fundo: v })} opcoes={[["claro", "Claro"], ["creme", "Creme"], ["escuro", "Escuro"]]} />
           </Campo>
           <Campo rotulo={estiloDe(loja) === "gourmet" ? "Cantos das fotos" : "Cantos"}>
             <Opcoes valor={loja.tema.cantos} mudar={(v) => tema({ cantos: v })} opcoes={[["arredondado", "Arredondados"], ["reto", "Retos"]]} />
           </Campo>
+          </>}
         </Bloco>
 
         <Bloco titulo="O que aparece no cardápio">
@@ -316,7 +322,7 @@ export default function Personalizar() {
             {editados.length ? "Você tem mudanças que ainda não estão no cardápio." : salvou ? <span className="flex items-center gap-1.5 text-green-700"><Check className="size-4" /> Salvo. Já está no cardápio.</span> : "Nenhuma mudança por salvar."}
           </p>
           {editados.length > 0 && <button onClick={descartar} className="rounded-2xl px-4 py-2.5 text-sm font-semibold text-white/80 hover:text-white">Descartar</button>}
-          <button onClick={salvar} disabled={!editados.length || logo.enviando || capa.enviando} className="rounded-2xl bg-[#E8590C] px-6 py-2.5 font-bold text-white disabled:bg-fundo disabled:text-suave">Salvar</button>
+          <button onClick={salvar} disabled={!editados.length || logo.enviando || capa.enviando} className="rounded-2xl bg-[var(--destaque)] px-6 py-2.5 font-bold text-white disabled:bg-fundo disabled:text-suave">Salvar</button>
         </div>
       </div>
 

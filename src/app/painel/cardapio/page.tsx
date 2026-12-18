@@ -22,7 +22,14 @@ const TIPO_CATEGORIA = "application/x-fomi-categoria";
 const metadeDeBaixo = (e: React.DragEvent) => { const r = e.currentTarget.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
 
 export default function GerenciarCardapio() {
-  const { loja, categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, moverProduto, moverCategoria, moverCategoriaPara, restaurarDemo } = useLoja();
+  const { loja, categorias, produtos, salvarProduto, removerProduto, salvarCategoria, removerCategoria, moverProduto, moverCategoria, moverCategoriaPara, restaurarDemo, importar } = useLoja();
+  // o que foi apagado no "Apagar todos os pratos", para o Desfazer
+  const [apagado, setApagado] = useState<{ categorias: Categoria[]; produtos: Produto[] } | null>(null);
+  const apagarTudo = async () => {
+    if (!(await confirmar(`Apagar todos os ${produtos.length} pratos?`, `Os pratos e as ${categorias.length} categorias saem do cardápio. Fotos, preços e complementos vão junto.`, "Apagar tudo"))) return;
+    setApagado({ categorias, produtos });
+    importar([], [], "substituir");
+  };
   // a prévia ao lado mostra o cardápio como está agora (tudo aqui já salva sozinho)
   const dadosPrevia = useMemo(() => ({ loja, categorias, produtos }), [loja, categorias, produtos]);
   // categoria sendo arrastada e onde ela vai cair (antes ou depois de qual)
@@ -63,7 +70,11 @@ export default function GerenciarCardapio() {
               <ListOrdered className="size-4" /> {organizar ? "Pronto" : "Organizar categorias"}
             </button>
           )}
-          <Link href="/painel/importar" className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Importar cardápio</Link>
+          {produtos.length > 0 ? (
+            <Link href="/painel/importar?modo=atualizar" className="flex items-center gap-1.5 rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold"><FileUp className="size-4" /> Atualizar cardápio</Link>
+          ) : (
+            <Link href="/painel/importar" className="rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold">Importar cardápio</Link>
+          )}
           {produtos.length > 0 && <Link href="/painel/cardapio/pdf" className="flex items-center gap-1.5 rounded-full border border-linha bg-white px-4 py-2 text-sm font-semibold"><FileDown className="size-4" /> Exportar PDF</Link>}
           <button onClick={novaCategoria} className="flex items-center gap-1.5 rounded-full bg-tinta px-4 py-2 text-sm font-bold text-white">
             <Plus className="size-4" /> Categoria
@@ -115,9 +126,9 @@ export default function GerenciarCardapio() {
               setArrastandoCat(null);
               setAlvoCat(null);
             }}
-            className={`relative rounded-3xl bg-white p-4 shadow-sm transition sm:p-5 ${sobre === c.id ? "ring-2 ring-[#E8590C]" : ""} ${arrastandoCat === c.id ? "opacity-40" : ""}`}
+            className={`relative rounded-3xl bg-white p-4 shadow-sm transition sm:p-5 ${sobre === c.id ? "ring-2 ring-[var(--destaque)]" : ""} ${arrastandoCat === c.id ? "opacity-40" : ""}`}
           >
-            {alvoCat?.id === c.id && arrastandoCat !== c.id && <div className={`absolute inset-x-6 h-1 rounded-full bg-[#E8590C] ${alvoCat.depois ? "-bottom-3.5" : "-top-3.5"}`} />}
+            {alvoCat?.id === c.id && arrastandoCat !== c.id && <div className={`absolute inset-x-6 h-1 rounded-full bg-[var(--destaque)] ${alvoCat.depois ? "-bottom-3.5" : "-top-3.5"}`} />}
             <div className={`flex items-center gap-1 ${organizar ? "" : "mb-2"}`}>
               <GripVertical className="size-5 shrink-0 cursor-grab text-suave" aria-label="Arraste para mudar a ordem da categoria" />
               <div className="min-w-0 flex-1">
@@ -128,7 +139,7 @@ export default function GerenciarCardapio() {
                   </button>
                 )}
               </div>
-              <button onClick={() => setHorarioDe(c)} aria-label={`Horário de ${c.nome}`} className={`grid size-8 place-items-center rounded-full hover:bg-fundo ${c.quando ? "text-[#E8590C]" : ""}`}><Clock className="size-4" /></button>
+              <button onClick={() => setHorarioDe(c)} aria-label={`Horário de ${c.nome}`} className={`grid size-8 place-items-center rounded-full hover:bg-fundo ${c.quando ? "text-[var(--destaque)]" : ""}`}><Clock className="size-4" /></button>
               <button onClick={() => moverCategoria(c.id, -1)} disabled={ci === 0} aria-label={`Subir ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowUp className="size-4" /></button>
               <button onClick={() => moverCategoria(c.id, 1)} disabled={ci === categorias.length - 1} aria-label={`Descer ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowDown className="size-4" /></button>
               <button onClick={async () => { const n = await perguntar("Renomear categoria", c.nome); if (n?.trim()) salvarCategoria({ ...c, nome: n.trim() }); }} aria-label="Renomear categoria" className="grid size-8 place-items-center rounded-full hover:bg-fundo"><Pencil className="size-4" /></button>
@@ -158,7 +169,7 @@ export default function GerenciarCardapio() {
                   <button onClick={() => setEditando(p)} className="min-w-0 flex-1 text-left">
                     <p className="truncate font-semibold">{p.codigo && <span className="mr-1.5 rounded-md bg-fundo px-1.5 py-0.5 font-mono text-xs text-suave">{p.codigo}</span>}{p.nome}</p>
                     <p className="text-sm text-suave">{brl(p.preco)}{p.complementos.length ? ` · ${p.complementos.length} grupo(s) de complementos` : ""}</p>
-                    {!aqui && <p className="text-xs font-semibold text-[#E8590C]">Também aparece aqui · principal em {categorias.find((x) => x.id === p.categoriaId)?.nome}</p>}
+                    {!aqui && <p className="text-xs font-semibold text-[var(--destaque)]">Também aparece aqui · principal em {categorias.find((x) => x.id === p.categoriaId)?.nome}</p>}
                   </button>
                   <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-suave">
                     <span className="hidden sm:inline">{p.disponivel ? "Disponível" : "Esgotado"}</span>
@@ -171,11 +182,25 @@ export default function GerenciarCardapio() {
                 </li>
               ); })}
             </ul>
-            <button onClick={() => setEditando(novoProduto(c.id))} className="mt-2 flex items-center gap-1.5 text-sm font-bold text-[#E8590C]"><Plus className="size-4" /> Adicionar produto</button>
+            <button onClick={() => setEditando(novoProduto(c.id))} className="mt-2 flex items-center gap-1.5 text-sm font-bold text-[var(--destaque)]"><Plus className="size-4" /> Adicionar produto</button>
             </>}
           </section>
         );
       })}
+
+      {apagado && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl bg-tinta px-4 py-3 text-sm text-white">
+          <span className="flex-1">Cardápio apagado: {apagado.produtos.length} pratos e {apagado.categorias.length} categorias.</span>
+          <button onClick={() => { importar(apagado.categorias, apagado.produtos, "substituir"); setApagado(null); }} className="rounded-full bg-white px-4 py-1.5 font-bold text-tinta">Desfazer</button>
+          <button onClick={() => setApagado(null)} aria-label="Fechar aviso" className="grid size-8 place-items-center rounded-full hover:bg-white/10"><X className="size-4" /></button>
+        </div>
+      )}
+
+      {produtos.length > 0 && (
+        <button onClick={apagarTudo} className="flex items-center gap-1.5 text-sm font-semibold text-red-600 hover:underline">
+          <Trash2 className="size-4" /> Apagar todos os pratos
+        </button>
+      )}
 
       {categorias.length > 0 && (
         <button onClick={async () => (await confirmar("Trocar pelo cardápio de exemplo?", "Isso apaga seu cardápio, a personalização e os pedidos.", "Trocar")) && restaurarDemo()} className="text-sm text-suave underline">
@@ -355,7 +380,7 @@ function Editor({ inicial, salvar, remover }: { inicial: Produto; salvar: (p: Pr
                   <button onClick={() => mg(gi, { opcoes: g.opcoes.filter((_, i) => i !== oi) })} aria-label="Apagar opção" className="px-1 text-suave hover:text-red-600"><Trash2 className="size-4" /></button>
                 </div>
               ))}
-              <button onClick={() => mg(gi, { opcoes: [...g.opcoes, { id: novoId(), nome: "", preco: 0 }] })} className="text-sm font-semibold text-[#E8590C]">+ opção</button>
+              <button onClick={() => mg(gi, { opcoes: [...g.opcoes, { id: novoId(), nome: "", preco: 0 }] })} className="text-sm font-semibold text-[var(--destaque)]">+ opção</button>
             </div>
           ))}
           <button

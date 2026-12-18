@@ -2,9 +2,9 @@
 
 import { AlertTriangle, ClipboardPaste, Download, FileSpreadsheet, FileText, FileUp, ImagePlus, Images, Loader2, Search, Store, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { estiloInput, useDialogo } from "@/components/ui";
-import { brl } from "@/lib/formato";
+import { acharPratoIgual, brl } from "@/lib/formato";
 import { enviarImagem } from "@/lib/imagem";
 import { type LinhaImportada, casarFoto, paraProdutos } from "@/lib/importar";
 import { baixarModelo, lerArquivo, lerTextoColado } from "@/lib/leitores";
@@ -21,7 +21,11 @@ export default function Importar() {
   const [status, setStatus] = useState<{ t: string; pct?: number } | null>(null);
   const [erro, setErro] = useState("");
   const [colado, setColado] = useState("");
-  const [modo, setModo] = useState<"somar" | "substituir">("somar");
+  const [modo, setModo] = useState<"somar" | "substituir" | "atualizar">("somar");
+  // /painel/importar?modo=atualizar (botão "Atualizar cardápio" da aba Cardápio)
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("modo") === "atualizar") setModo("atualizar");
+  }, []);
   const [arrastando, setArrastando] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { confirmar: confirmarDialogo, dialogo } = useDialogo();
@@ -95,6 +99,20 @@ export default function Importar() {
   const comFoto = incluidas.filter((l) => l.foto).length;
   const catDe = (l: LinhaImportada) => l.categoria.trim() || "Cardápio";
 
+  // no modo atualizar: quantos pratos são novos, quantos mudam de preço e quantos ficam iguais
+  const resumoAtualizar = useMemo(() => {
+    if (modo !== "atualizar" || !linhas) return null;
+    const { produtos: p } = paraProdutos(linhas);
+    let novos = 0, mudam = 0, iguais = 0;
+    for (const x of p) {
+      const i = acharPratoIgual(produtos, x);
+      if (i < 0) novos++;
+      else if (x.preco && x.preco !== produtos[i].preco) mudam++;
+      else iguais++;
+    }
+    return { novos, mudam, iguais };
+  }, [modo, linhas, produtos]);
+
   const confirmar = async () => {
     if (modo === "substituir" && produtos.length &&
       !(await confirmarDialogo("Substituir o cardápio?", `Os ${produtos.length} pratos e as categorias de agora saem, e entram os ${incluidas.length} importados.`, "Substituir"))) return;
@@ -139,7 +157,7 @@ export default function Importar() {
       <div className="mx-auto max-w-5xl space-y-5 pb-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-[#E8590C]">Passo 2 de 3</p>
+            <p className="text-sm font-semibold text-[var(--destaque)]">Passo 2 de 3</p>
             <h1 className="font-display text-3xl font-extrabold">Revise antes de importar</h1>
             <p className="text-suave">Toque em qualquer campo para corrigir. Desmarque o que não quer trazer.</p>
           </div>
@@ -268,16 +286,18 @@ export default function Importar() {
 
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-3xl bg-tinta p-3 text-white shadow-xl sm:p-4">
           <div className="flex gap-1 rounded-full bg-white/10 p-1 text-sm">
-            {([["somar", "Somar ao cardápio"], ["substituir", "Substituir tudo"]] as const).map(([v, t]) => (
+            {([["atualizar", "Atualizar"], ["somar", "Somar tudo"], ["substituir", "Substituir tudo"]] as const).map(([v, t]) => (
               <button key={v} onClick={() => setModo(v)} aria-pressed={modo === v} className={`rounded-full px-3 py-1.5 font-semibold ${modo === v ? "bg-white text-tinta" : ""}`}>{t}</button>
             ))}
           </div>
-          <span className="hidden text-xs text-white/70 md:block">
-            {modo === "somar" ? `Os ${produtos.length} pratos de agora continuam.` : `Os ${produtos.length} pratos de agora saem.`}
+          <span className="text-xs text-white/70">
+            {modo === "atualizar" && resumoAtualizar
+              ? `${resumoAtualizar.novos} novo${resumoAtualizar.novos === 1 ? "" : "s"} · ${resumoAtualizar.mudam} com preço novo · ${resumoAtualizar.iguais} igua${resumoAtualizar.iguais === 1 ? "l" : "is"}`
+              : modo === "somar" ? `Os ${produtos.length} pratos de agora continuam e todos entram.` : `Os ${produtos.length} pratos de agora saem.`}
           </span>
           {subindo > 0 && <span className="ml-auto flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Enviando {subindo} foto{subindo === 1 ? "" : "s"}…</span>}
-          <button onClick={confirmar} disabled={!incluidas.length || subindo > 0} className={`${subindo ? "" : "ml-auto"} rounded-2xl bg-[#E8590C] px-6 py-3 font-bold disabled:opacity-40`}>
-            Importar {incluidas.length} prato{incluidas.length === 1 ? "" : "s"}{comFoto ? ` (${comFoto} com foto)` : ""}
+          <button onClick={confirmar} disabled={!incluidas.length || subindo > 0} className={`${subindo ? "" : "ml-auto"} rounded-2xl bg-[var(--destaque)] px-6 py-3 font-bold disabled:opacity-40`}>
+            {modo === "atualizar" ? "Atualizar cardápio" : <>Importar {incluidas.length} prato{incluidas.length === 1 ? "" : "s"}{comFoto ? ` (${comFoto} com foto)` : ""}</>}
           </button>
         </div>
         {dialogo}
@@ -312,7 +332,7 @@ export default function Importar() {
       <ol className="grid gap-2 sm:grid-cols-3 sm:gap-3">
         {PASSOS.map(([t, d], n) => (
           <li key={t} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm sm:items-start sm:p-4">
-            <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n === 0 ? "bg-[#E8590C] text-white" : "bg-fundo text-suave"}`}>{n + 1}</span>
+            <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${n === 0 ? "bg-[var(--destaque)] text-white" : "bg-fundo text-suave"}`}>{n + 1}</span>
             <span><b className="block text-sm">{t}</b><span className="hidden text-sm text-suave sm:block">{d}</span></span>
           </li>
         ))}
@@ -333,19 +353,19 @@ export default function Importar() {
                 onDragLeave={() => setArrastando(false)}
                 onDrop={(e) => { e.preventDefault(); setArrastando(false); arquivo(e.dataTransfer.files[0]); }}
                 disabled={!!status}
-                className={`grid min-h-72 w-full place-items-center gap-3 rounded-3xl border-2 border-dashed p-10 text-center transition ${arrastando ? "border-[#E8590C] bg-orange-50" : "border-linha bg-white hover:border-tinta/30"}`}
+                className={`grid min-h-72 w-full place-items-center gap-3 rounded-3xl border-2 border-dashed p-10 text-center transition ${arrastando ? "border-[var(--destaque)] bg-red-50" : "border-linha bg-white hover:border-tinta/30"}`}
               >
                 {status ? (
                   <>
-                    <Loader2 className="size-10 animate-spin text-[#E8590C]" />
+                    <Loader2 className="size-10 animate-spin text-[var(--destaque)]" />
                     <p className="font-semibold">{status.t}</p>
                     {status.pct !== undefined && (
-                      <span className="h-2 w-64 overflow-hidden rounded-full bg-linha"><span className="block h-full bg-[#E8590C] transition-all" style={{ width: `${Math.round(status.pct * 100)}%` }} /></span>
+                      <span className="h-2 w-64 overflow-hidden rounded-full bg-linha"><span className="block h-full bg-[var(--destaque)] transition-all" style={{ width: `${Math.round(status.pct * 100)}%` }} /></span>
                     )}
                   </>
                 ) : (
                   <>
-                    <span className="grid size-16 place-items-center rounded-2xl bg-orange-50"><FileUp className="size-8 text-[#E8590C]" /></span>
+                    <span className="grid size-16 place-items-center rounded-2xl bg-red-50"><FileUp className="size-8 text-[var(--destaque)]" /></span>
                     <span>
                       <span className="block text-lg font-bold">Escolha o arquivo do cardápio</span>
                       <span className="text-sm text-suave">ou arraste e solte aqui</span>
@@ -388,7 +408,7 @@ export default function Importar() {
               { i: ClipboardPaste, t: "Word ou texto", d: "O arquivo do Word ou o cardápio que você já manda no WhatsApp." },
             ].map(({ i: I, t, d }) => (
               <div key={t} className="rounded-2xl bg-white p-4 shadow-sm">
-                <I className="size-5 text-[#E8590C]" />
+                <I className="size-5 text-[var(--destaque)]" />
                 <p className="mt-2 font-bold">{t}</p>
                 <p className="text-sm text-suave">{d}</p>
               </div>

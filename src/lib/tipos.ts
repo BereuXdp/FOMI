@@ -55,7 +55,7 @@ export type Recursos = { destaques: boolean; grupo: boolean; montaPraMim: boolea
 export type FonteLoja = { nome: string; url?: string };
 
 /** Visual do cardápio: "gourmet" (restaurante, elegante) ou "delivery" (jeito de app de pedidos). */
-export type Estilo = "gourmet" | "delivery";
+export type Estilo = "gourmet" | "delivery" | "minimal" | "noturno" | "bistro";
 /** Informações da loja que o dono escolhe mostrar ou não no cardápio. */
 export type CampoVisivel = "endereco" | "whatsapp" | "horario" | "tempoEntrega" | "taxaEntrega" | "pedidoMinimo";
 

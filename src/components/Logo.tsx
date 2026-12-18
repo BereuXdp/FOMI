@@ -55,7 +55,7 @@ export function FomiLogo({ tamanho = 36, empilhada = false, className = "" }: { 
 /** Selo quadrado: versão oficial branca no laranja (menu do painel). Arquivos oficiais em /public/marca/oficial. */
 export function FomiSelo({ className = "" }: { className?: string }) {
   return (
-    <span className={`grid place-items-center overflow-hidden rounded-xl bg-[#FF5B35] text-white ${className}`}>
+    <span className={`grid place-items-center overflow-hidden rounded-xl bg-[#D9342B] text-white ${className}`}>
       <Mascara tipo="simbolo" altura={22} />
     </span>
   );

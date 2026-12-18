@@ -15,7 +15,7 @@ export type Preferencias = {
   mudar: (p: Partial<Omit<Preferencias, "mudar">>) => void;
 };
 
-export const DESTAQUES = ["#FF5B35", "#E8590C", "#F59F00", "#2F9E44", "#0CA678", "#1C7ED6", "#7048E8", "#D6336C", "#1C1A16"];
+export const DESTAQUES = ["#D9342B", "#2F9E44", "#0CA678", "#1C7ED6", "#7048E8", "#D6336C", "#1C1A16"];
 
 export const FUNDOS: Record<Preferencias["fundo"], { nome: string; cor: string; linha: string }> = {
   creme: { nome: "Creme", cor: "#f4efe6", linha: "#e6ded0" },
@@ -28,7 +28,7 @@ const CHAVE = "cardapio-preferencias-v1";
 export const usePreferencias = create<Preferencias>()(
   persist(
     (set) => ({
-      destaque: "#FF5B35",
+      destaque: "#D9342B",
       modo: "claro",
       escuro: false,
       recolhido: false,
@@ -42,7 +42,10 @@ export const usePreferencias = create<Preferencias>()(
       merge: (salvo, atual) => {
         let antigo = {};
         try { antigo = JSON.parse(localStorage.getItem("cardapio-menu-v1") ?? "{}"); } catch {}
-        return { ...atual, ...antigo, ...(salvo as object) };
+        const r = { ...atual, ...antigo, ...(salvo as object) } as Preferencias;
+        // quem estava com o laranja antigo (cor padrão de antes) passa para o vermelho-pimenta
+        if (r.destaque?.toLowerCase() === "#ff5b35") r.destaque = "#D9342B";
+        return r;
       },
     },
   ),

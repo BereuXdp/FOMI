@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api } from "./api";
 import { CATEGORIAS_DEMO, INTEGRACOES_INICIAIS, LOJA_DEMO, PRODUTOS_DEMO } from "./demo";
-import { CORES_PESSOA, codigoGrupo, novoId } from "./formato";
+import { CORES_PESSOA, codigoGrupo, novoId, acharPratoIgual, chaveNome } from "./formato";
 import { aplicarNoGrupo, type AcaoGrupo } from "./grupo";
 import type {
   Assinatura, Categoria, Entregador, Etiqueta, GrupoPedido, Integracoes, ItemCarrinho, LogIntegracao, Loja, Pagamento, Participante, Pedido, Ponto, Produto, StatusPedido, TipoEntrega,
@@ -71,7 +71,7 @@ type Estado = {
   salvarLoja: (l: Partial<Loja>) => void;
   salvarProduto: (p: Produto) => void;
   removerProduto: (id: string) => void;
-  importar: (categorias: Categoria[], produtos: Produto[], modo: "somar" | "substituir") => void;
+  importar: (categorias: Categoria[], produtos: Produto[], modo: "somar" | "substituir" | "atualizar") => void;
   salvarCategoria: (c: Categoria) => void;
   removerCategoria: (id: string) => void;
   /** Leva o prato para a categoria (e para antes de outro prato, se disser qual). */
@@ -210,15 +210,33 @@ export const useLoja = create<Estado>()(
         importar: (cats, prods, modo) =>
           set((s) => {
             if (modo === "substituir") return { categorias: cats, produtos: prods };
-            // somar: categoria com mesmo nome é reaproveitada
+            // somar e atualizar: categoria com mesmo nome é reaproveitada
             const categorias = [...s.categorias];
             const mapa = new Map<string, string>();
             for (const c of cats) {
-              const igual = categorias.find((x) => x.nome.toLowerCase() === c.nome.toLowerCase());
+              const igual = categorias.find((x) => chaveNome(x.nome) === chaveNome(c.nome));
               if (igual) mapa.set(c.id, igual.id);
               else { categorias.push(c); mapa.set(c.id, c.id); }
             }
-            return { categorias, produtos: [...s.produtos, ...prods.map((p) => ({ ...p, categoriaId: mapa.get(p.categoriaId) ?? p.categoriaId }))] };
+            const novos = prods.map((p) => ({ ...p, categoriaId: mapa.get(p.categoriaId) ?? p.categoriaId }));
+            if (modo === "somar") return { categorias, produtos: [...s.produtos, ...novos] };
+            // atualizar: prato que já existe (mesmo código ou nome) só troca o preço e ganha o que faltava; o resto entra como novo
+            const produtos = [...s.produtos];
+            for (const p of novos) {
+              const i = acharPratoIgual(produtos, p);
+              if (i < 0) { produtos.push(p); continue; }
+              const a = produtos[i];
+              produtos[i] = {
+                ...a,
+                preco: p.preco || a.preco,
+                descricao: a.descricao || p.descricao,
+                foto: a.foto || p.foto,
+                codigo: a.codigo || p.codigo,
+                complementos: a.complementos.length ? a.complementos : p.complementos,
+              };
+            }
+            // categoria nova que ficou sem prato (todos já existiam) não entra
+            return { categorias: categorias.filter((c) => produtos.some((p) => p.categoriaId === c.id || p.outrasCategorias?.includes(c.id))), produtos };
           }),
         salvarCategoria: (c) =>
           set((s) => ({

@@ -1,9 +1,13 @@
-import type { CampoVisivel, Escolha, ItemCarrinho, Loja, Pagamento, StatusPedido, Tag, TipoEntrega } from "./tipos";
+import type { CampoVisivel, Escolha, Estilo, ItemCarrinho, Loja, Pagamento, StatusPedido, Tag, TipoEntrega } from "./tipos";
 
 /** Só endereço e WhatsApp aparecem sem o dono pedir. */
 export const MOSTRAR_PADRAO: Record<CampoVisivel, boolean> = { endereco: true, whatsapp: true, horario: false, tempoEntrega: false, taxaEntrega: false, pedidoMinimo: false };
 export const mostra = (loja: Pick<Loja, "mostrar">, c: CampoVisivel) => loja.mostrar?.[c] ?? MOSTRAR_PADRAO[c];
-export const estiloDe = (loja: Pick<Loja, "estilo">) => loja.estilo ?? "delivery";
+// "pop" foi trocado pelo Noturno
+export const estiloDe = (loja: Pick<Loja, "estilo">) => ((loja.estilo as string) === "pop" ? "noturno" : loja.estilo ?? "delivery") as Estilo;
+
+/** Nome de cada tema, como aparece no painel. */
+export const NOME_ESTILO: Record<string, string> = { gourmet: "Gourmet", delivery: "Delivery", minimal: "Minimalista", noturno: "Noturno", bistro: "Bistrô" };
 
 /** O prato aparece nesta categoria (principal ou uma das outras)? */
 export const naCategoria = (p: { categoriaId: string; outrasCategorias?: string[] }, categoriaId: string) =>
@@ -66,7 +70,7 @@ export const ROTULO_TIPO: Record<TipoEntrega, string> = {
 export const hora = (t: number) =>
   new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-export const CORES_PESSOA = ["#E8590C", "#1C7ED6", "#2F9E44", "#AE3EC9", "#F08C00", "#0CA678", "#E64980", "#5C7CFA"];
+export const CORES_PESSOA = ["#D9342B", "#1C7ED6", "#2F9E44", "#AE3EC9", "#F08C00", "#0CA678", "#E64980", "#5C7CFA"];
 
 /** (11) 91234-5678 enquanto digita; números de fora (com +) ficam como estão. */
 export function fone(v: string) {
@@ -75,4 +79,19 @@ export function fone(v: string) {
   if (d.length <= 2) return d;
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+}
+
+/** Nome sem acento, minúsculo e com um espaço só, para comparar pratos. */
+export function chaveNome(nome: string) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** Índice do prato igual na lista: pelo código quando os dois têm, senão pelo nome. -1 = prato novo. */
+export function acharPratoIgual(lista: { nome: string; codigo?: string }[], p: { nome: string; codigo?: string }) {
+  if (p.codigo) {
+    const i = lista.findIndex((x) => x.codigo && x.codigo.trim().toLowerCase() === p.codigo!.trim().toLowerCase());
+    if (i >= 0) return i;
+  }
+  const k = chaveNome(p.nome);
+  return lista.findIndex((x) => chaveNome(x.nome) === k);
 }

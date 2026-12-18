@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: MARCA.slogan,
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FF5B35" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#D9342B" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -4,11 +4,11 @@ import { Revelar } from "@/components/landing/Movimento";
 import { FomiNome, FomiSimbolo } from "@/components/Logo";
 import { MARCA } from "@/lib/marca";
 
-const TOMATE = "#FF5B35";
+const TOMATE = "#D9342B";
 const NOME = "url(/marca/fomi-nome.png) center bottom / contain no-repeat";
 
 const LINKS = [
-  { href: "#grupo", t: "Pedido em grupo" },
+  { href: "#temas", t: "Temas" },
   { href: "#recursos", t: "Recursos" },
   { href: "#precos", t: "Preços" },
   { href: "#duvidas", t: "Dúvidas" },

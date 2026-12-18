@@ -98,7 +98,7 @@ function Entrar() {
               </label>
             )}
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button disabled={enviando} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5B35] py-4 font-bold text-[#1c1a16] disabled:opacity-60">
+            <button disabled={enviando} className="botao-fomi botao-tomate w-full !py-4 disabled:opacity-60">
               {modo === "entrar" ? "Entrar" : "Criar meu cardápio"} <ArrowRight className="size-4" />
             </button>
           </form>
@@ -106,7 +106,7 @@ function Entrar() {
           <div className="my-5 flex items-center gap-3 text-xs font-semibold text-suave">
             <span className="h-px flex-1 bg-linha" /> ou <span className="h-px flex-1 bg-linha" />
           </div>
-          <button type="button" disabled={enviando} onClick={entrarTeste} className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-tinta py-3.5 font-bold transition hover:bg-tinta hover:text-[#f4efe6]">
+          <button type="button" disabled={enviando} onClick={entrarTeste} className="botao-fomi botao-branco w-full !py-3.5 disabled:opacity-60">
             <FlaskConical className="size-4" /> Acessar sem conta (teste)
           </button>
 

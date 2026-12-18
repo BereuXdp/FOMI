@@ -2,7 +2,7 @@
 
 import { Check, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { estiloDe } from "@/lib/formato";
+import { NOME_ESTILO, estiloDe } from "@/lib/formato";
 import { Folha, estiloInput, useDialogo } from "@/components/ui";
 import { api } from "@/lib/api";
 import { salvarJa, useLoja } from "@/lib/store";
@@ -73,7 +73,7 @@ export function TrocarCardapio({ rotulo = "Seus cardápios:", className = "" }: 
               >
                 {ativo && <Check className="size-4" />}
                 <span className="max-w-48 truncate">{ativo ? nomeAtual : l.nome}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${ativo ? "bg-white/15" : "bg-fundo text-suave"}`}>{estilo === "gourmet" ? "Gourmet" : "Delivery"}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${ativo ? "bg-white/15" : "bg-fundo text-suave"}`}>{NOME_ESTILO[estilo ?? "delivery"] ?? "Delivery"}</span>
               </button>
               {!ativo && (
                 <button onClick={() => apagar(l)} aria-label={`Apagar ${l.nome}`} className="mr-1 grid size-7 place-items-center rounded-full text-suave hover:bg-red-50 hover:text-red-600">

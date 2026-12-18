@@ -325,7 +325,7 @@ function Senha() {
 function Aparencia() {
   const p = usePreferencias();
   const escuroAgora = usePainelEscuro();
-  const padrao = p.modo === "claro" && p.destaque.toLowerCase() === "#ff5b35" && !p.escuro && p.fundo === "creme" && !p.textoGrande && !p.recolhido;
+  const padrao = p.modo === "claro" && p.destaque.toLowerCase() === "#d9342b" && !p.escuro && p.fundo === "creme" && !p.textoGrande && !p.recolhido;
 
   return (
     <>
@@ -380,7 +380,7 @@ function Aparencia() {
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-suave">
         <p>Muda só o seu painel, neste navegador. As cores do cardápio ficam na aba Cardápio.</p>
         {!padrao && (
-          <button onClick={() => p.mudar({ modo: "claro", destaque: "#FF5B35", escuro: false, fundo: "creme", textoGrande: false, recolhido: false })} className="font-semibold text-tinta underline">
+          <button onClick={() => p.mudar({ modo: "claro", destaque: "#D9342B", escuro: false, fundo: "creme", textoGrande: false, recolhido: false })} className="font-semibold text-tinta underline">
             Voltar ao visual padrão
           </button>
         )}
@@ -391,7 +391,7 @@ function Aparencia() {
 
 /* --------------------------------- Cardápio -------------------------------- */
 
-const CORES_LOJA = ["#E8590C", "#E03131", "#C2255C", "#9C36B5", "#1971C2", "#0C8599", "#2F9E44", "#5C940D", "#E67700", "#1A1A1A"];
+const CORES_LOJA = ["#D9342B", "#E03131", "#C2255C", "#9C36B5", "#1971C2", "#0C8599", "#2F9E44", "#5C940D", "#E67700", "#1A1A1A"];
 const FUNDOS_LOJA: { id: Tema["fundo"]; nome: string; cor: string }[] = [
   { id: "claro", nome: "Claro", cor: "#ffffff" },
   { id: "creme", nome: "Creme", cor: "#f7f1e6" },

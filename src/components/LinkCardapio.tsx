@@ -54,7 +54,7 @@ export function LinkCompacto() {
     <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="font-bold">Link do seu cardápio</p>
-        <Link href="/painel/link" className="flex items-center gap-1.5 text-sm font-semibold text-[#E8590C]"><QrCode className="size-4" /> QR code e mudar o link</Link>
+        <Link href="/painel/link" className="flex items-center gap-1.5 text-sm font-semibold text-[var(--destaque)]"><QrCode className="size-4" /> QR code e mudar o link</Link>
       </div>
       <CaixaLink />
     </section>

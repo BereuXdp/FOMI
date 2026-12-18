@@ -167,7 +167,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Link href="/" aria-label={MARCA.nome} className="shrink-0">
             <FomiSelo className="size-10" />
           </Link>
-          {!recolhido && <FomiNome altura={24} />}
+          {!recolhido && <FomiNome altura={24} className={escuro ? "text-white" : "text-tinta"} />}
           <button
             onClick={() => setRecolhido((r) => !r)}
             aria-label={recolhido ? "Abrir o menu" : "Recolher o menu"}

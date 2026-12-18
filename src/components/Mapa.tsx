@@ -17,7 +17,7 @@ export type Marcador = {
 const ICONE: Record<Marcador["tipo"], string> = { loja: "🏪", cliente: "🏠", moto: "🛵" };
 
 function html(m: Marcador) {
-  const cor = m.cor ?? (m.tipo === "loja" ? "#1a1a1a" : m.tipo === "cliente" ? "#ffffff" : "#E8590C");
+  const cor = m.cor ?? (m.tipo === "loja" ? "#1a1a1a" : m.tipo === "cliente" ? "#ffffff" : "#D9342B");
   const texto = m.tipo === "cliente" ? "#1a1a1a" : "#fff";
   return `<div style="display:flex;flex-direction:column;align-items:center;transform:translateY(-50%)">
     <div style="display:grid;place-items:center;width:${m.tipo === "moto" ? 40 : 34}px;height:${m.tipo === "moto" ? 40 : 34}px;border-radius:999px;background:${cor};color:${texto};font-size:${m.tipo === "moto" ? 20 : 17}px;box-shadow:0 4px 14px rgba(0,0,0,.25);border:3px solid #fff">${ICONE[m.tipo]}</div>

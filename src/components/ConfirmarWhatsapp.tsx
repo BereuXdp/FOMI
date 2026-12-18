@@ -64,7 +64,7 @@ export function ConfirmarWhatsapp({ sair }: { sair: () => void }) {
                 className="w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 outline-none focus:border-tinta" />
             </label>
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button disabled={ocupado} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5B35] py-4 font-bold text-[#1c1a16] disabled:opacity-60">
+            <button disabled={ocupado} className="botao-fomi botao-tomate w-full !py-4 disabled:opacity-60">
               {ocupado && <Loader2 className="size-4 animate-spin" />} Mandar código
             </button>
             {whatsapp && <button type="button" onClick={() => { setTrocando(false); setErro(""); }} className="w-full text-sm font-semibold text-suave underline">Voltar</button>}
@@ -85,7 +85,7 @@ export function ConfirmarWhatsapp({ sair }: { sair: () => void }) {
               />
             </label>
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button disabled={ocupado || codigo.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5B35] py-4 font-bold text-[#1c1a16] disabled:opacity-60">
+            <button disabled={ocupado || codigo.length !== 6} className="botao-fomi botao-tomate w-full !py-4 disabled:opacity-60">
               {ocupado && <Loader2 className="size-4 animate-spin" />} Confirmar
             </button>
             <div className="flex justify-between text-sm font-semibold text-suave">

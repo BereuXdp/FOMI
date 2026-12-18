@@ -8,7 +8,7 @@
   --color-suave: #6f6a64;
 }
 
-:root { --cor: #e8590c; }
+:root { --cor: #D9342B; }
 
 html, body { background: var(--color-fundo); color: var(--color-tinta); }
 body { -webkit-tap-highlight-color: transparent; }
@@ -99,7 +99,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .painel-escuro :is(.bg-violet-50, .bg-violet-100, .bg-purple-50):not(.tema-loja *) { background-color: rgb(139 92 246 / .16); }
 .painel-escuro :is(.text-green-700, .text-green-800, .text-emerald-700):not(.tema-loja *) { color: #6ee7a0; }
 .painel-escuro :is(.text-red-600, .text-red-700):not(.tema-loja *) { color: #f87171; }
-.painel-escuro :is(.text-amber-700, .text-amber-800, .text-orange-700):not(.tema-loja *) { color: #fbbf24; }
+.painel-escuro :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-orange-700):not(.tema-loja *) { color: #fbbf24; }
 .painel-escuro :is(.text-blue-700, .text-blue-800):not(.tema-loja *) { color: #93c5fd; }
 .painel-escuro :is(.text-violet-700, .text-purple-700):not(.tema-loja *) { color: #c4b5fd; }
 
@@ -118,7 +118,7 @@ body { -webkit-tap-highlight-color: transparent; }
   .botao-fomi:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-tinta); }
 }
 .botao-fomi:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--color-tinta); }
-.botao-tomate { background: #FF5B35; color: #fff; }
+.botao-tomate { background: #D9342B; color: #fff; }
 .botao-branco { background: #fff; color: var(--color-tinta); }
 .botao-tinta { background: var(--color-tinta); color: #fff; }
 

@@ -18,7 +18,7 @@ export const LOJA_DEMO: Loja = {
   slug: "brasa-e-pao",
   nome: "Brasa & Pão",
   descricao: "Hambúrguer artesanal na brasa, batatas e sobremesas da casa.",
-  cor: "#E8590C",
+  cor: "#D9342B",
   logoEmoji: "🔥",
   capa: u("photo-1555396273-367ea4eb4db5"),
   tema: { layout: "lista", fonte: "moderna", cantos: "arredondado", fundo: "claro" },

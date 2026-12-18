@@ -19,6 +19,7 @@ import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
 import { Assistente } from "./Assistente";
 import { Gourmet, paletaGourmet } from "./Gourmet";
+import { Bistro, Minimal, Noturno } from "./TemasExtras";
 import { MontaPraMim } from "./MontaPraMim";
 import { ProdutoFolha } from "./ProdutoFolha";
 import { Reels, useFavoritos } from "./Reels";
@@ -201,12 +202,14 @@ function Tela() {
 
   const r = loja.recursos;
   const layout = loja.tema.layout;
-  const gourmet = estiloDe(loja) === "gourmet";
+  const estilo = estiloDe(loja);
+  const gourmet = estilo === "gourmet";
+  const Outro = gourmet ? Gourmet : estilo === "minimal" ? Minimal : estilo === "noturno" ? Noturno : estilo === "bistro" ? Bistro : null;
 
   return (
     <TemaLoja loja={loja} className={gourmet ? "" : "pb-28"}>
-      {gourmet ? (
-        <Gourmet loja={loja} categorias={categorias} produtos={filtrados} busca={busca} setBusca={setBusca} abrir={setAberto} pro={pro} mesa={mesa} />
+      {Outro ? (
+        <Outro loja={loja} categorias={categorias} produtos={filtrados} busca={busca} setBusca={setBusca} abrir={setAberto} pro={pro} mesa={mesa} />
       ) : (
       <div className="mx-auto max-w-3xl">
         {/* Capa */}
