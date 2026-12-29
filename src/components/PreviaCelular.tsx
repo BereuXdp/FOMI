@@ -18,6 +18,20 @@ export function PreviaCelular({ dados, className = "" }: { dados: DadosPrevia; c
   atual.current = dados;
   const mandar = () => previa.current?.contentWindow?.postMessage({ tipo: "fomi-previa", ...atual.current }, location.origin);
   useEffect(mandar, [dados]);
+
+  // banner novo ou que mudou de lugar: a prévia rola até ele (scrollTo só no iframe, para não mexer no painel)
+  const banners = dados.loja.banners;
+  const antes = useRef(banners);
+  useEffect(() => {
+    const mudou = banners?.find((b) => { const a = antes.current?.find((x) => x.id === b.id); return !a || a.lugar !== b.lugar; });
+    antes.current = banners;
+    if (!mudou) return;
+    setTimeout(() => {
+      const w = previa.current?.contentWindow;
+      const el = w?.document.querySelector(`[data-banners="${mudou.lugar ?? "inicio"}"]`);
+      if (w && el) w.scrollTo({ top: el.getBoundingClientRect().top + w.scrollY - w.innerHeight / 3, behavior: "smooth" });
+    }, 300);
+  }, [banners]);
   useEffect(() => {
     const pronta = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.tipo === "fomi-previa-pronta") mandar(); };
     addEventListener("message", pronta);

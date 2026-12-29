@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUp, Check, ChefHat, Plus, X } from "lucide-react";
+import { ArrowUp, Check, Plus, X } from "lucide-react";
+import { Mascote } from "@/components/Mascote";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Foto } from "@/components/Foto";
 import { type Fluxo, type Resposta, SUGESTOES_INICIAIS, responder, sobrePrato } from "@/lib/assistente";
@@ -105,7 +106,7 @@ export function Assistente({ aberto, fechar, loja, produtos, categorias, sobre, 
       <div className="anim-subir relative flex h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-fundo shadow-2xl sm:h-[720px] sm:rounded-3xl">
         {/* Cabeçalho */}
         <div className="flex items-center gap-3 border-b border-linha bg-white px-4 py-3">
-          <span className="bg-cor grid size-10 place-items-center rounded-full text-white"><ChefHat className="size-5" /></span>
+          <Mascote largura={60} className="-my-1" />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="font-bold">Assistente</p>
             <p className="truncate text-xs text-suave">{loja.nome} · responde na hora</p>

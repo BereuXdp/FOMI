@@ -7,12 +7,13 @@ import { PALETAS_GOURMET, paletaGourmet } from "@/components/cardapio/Gourmet";
 import { estiloDe, mostra } from "@/lib/formato";
 import { MiniTema } from "@/components/cardapio/MiniTema";
 import { useEffect, useState } from "react";
+import { EditarBanners, EditarInfo } from "@/components/EditarExtras";
 import { PreviaCelular } from "@/components/PreviaCelular";
 import { Campo, estiloInput } from "@/components/ui";
 import { MAX_ORIGINAL_MB, enviarFonte, useEnvioImagem } from "@/lib/imagem";
 import { useLoja } from "@/lib/store";
 import { DIAS, resumoHorario } from "@/lib/horario";
-import type { CampoVisivel, Estilo, Horarios, Loja, Recursos, Tema, Turno } from "@/lib/tipos";
+import type { Banner, CampoVisivel, Estilo, Horarios, Loja, Recursos, Tema, Turno } from "@/lib/tipos";
 
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -97,10 +98,14 @@ export default function Personalizar() {
   const logo = useEnvioImagem();
   const capa = useEnvioImagem();
   // as mudanças ficam num rascunho, aparecem na prévia na hora e só vão para o cardápio no Salvar
-  const { loja: salva, salvarLoja: gravar } = useLoja();
+  const { loja: salva, salvarLoja: gravar, categorias, produtos } = useLoja();
   const [inicio, setInicio] = useState(salva);
   const [loja, setLoja] = useState(salva);
   const [versao, setVersao] = useState(0);
+  // o banner que está sendo montado aparece na prévia antes de ir para a lista
+  const [rascunho, setRascunho] = useState<Banner | null>(null);
+  const banners = loja.banners ?? [];
+  const naPrevia = !rascunho ? loja : { ...loja, banners: banners.some((b) => b.id === rascunho.id) ? banners.map((b) => (b.id === rascunho.id ? rascunho : b)) : [...banners, rascunho] };
   const [salvou, setSalvou] = useState(false);
   const salvarLoja = (x: Partial<Loja>) => { setSalvou(false); setLoja((l) => ({ ...l, ...x })); };
   const chaves = (a: Loja, b: Loja) => [...new Set([...Object.keys(a), ...Object.keys(b)])] as (keyof Loja)[];
@@ -134,7 +139,7 @@ export default function Personalizar() {
   const num = (s: string) => Number(s.replace(",", ".")) || 0;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-5">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Personalizar</h1>
@@ -145,32 +150,22 @@ export default function Personalizar() {
         <div key={versao} className="space-y-5">
         <Bloco titulo="Tema">
           <p className="-mt-2 text-sm text-suave">Cada cardápio tem o seu tema. O link e o QR code continuam os mesmos.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {([
-              ["gourmet", "Gourmet", "Para restaurante: letras finas, preços pontilhados e uma foto grande por seção.", "#032b1a", "#fffdf4", "#d6c6a3"],
-              ["delivery", "Delivery", "Jeito de app de pedidos: fotos dos pratos, botões grandes, reels e destaques.", "#ffffff", "#1a1a1a", loja.cor],
-              ["minimal", "Minimalista", "Branco e limpo, com muito respiro e a foto pequena ao lado de cada prato.", "#ffffff", "#111111", loja.cor],
-              ["noturno", "Noturno", "Fundo escuro na cor da loja, pratos em cartões com foto redonda e um bloco Sobre a casa.", "#2a1414", "#fbefe3", loja.cor],
-              ["bistro", "Bistrô", "Papel creme, letra serifada e tudo centralizado, como cardápio de café.", "#F6F0E4", "#2b2118", loja.cor],
-            ] as [Estilo, string, string, string, string, string][]).map(([v, t, d, fundo, texto, destaque]) => {
+              ["minimal", "Minimalista", "Branco e limpo, foto pequena", "#ffffff", "#111111"],
+              ["delivery", "Delivery", "Jeito de app de pedidos", "#ffffff", "#1a1a1a"],
+              ["vitrine", "Vitrine", "Fotos grandes, em mosaico", "#ffffff", "#161616"],
+              ["gourmet", "Gourmet", "Letras finas e preços pontilhados", "#032b1a", "#fffdf4"],
+              ["noturno", "Noturno", "Fundo escuro na cor da loja", "#2a1414", "#fbefe3"],
+              ["bistro", "Bistrô", "Papel creme, tudo centralizado", "#F6F0E4", "#2b2118"],
+            ] as [Estilo, string, string, string, string][]).map(([v, t, d, fundo, texto]) => {
               const sim = estiloDe(loja) === v;
               return (
-                <button key={v} onClick={() => salvarLoja({ estilo: v })} aria-pressed={sim} className={`overflow-hidden rounded-2xl border-2 text-left transition ${sim ? "border-tinta" : "border-linha hover:border-suave"}`}>
-                  <span className="flex h-24 flex-col justify-end gap-1.5 p-3" style={{ background: fundo, color: texto }}>
-                    {v !== "gourmet" && v !== "delivery" ? <MiniTema estilo={v} cor={destaque} /> : v === "gourmet" ? (
-                      <>
-                        <span className="font-serif text-2xl font-light uppercase leading-none tracking-tight">Massas <i className="normal-case">artesanais</i></span>
-                        <span className="flex items-baseline gap-1.5 text-[11px]"><span className="font-serif">Ravioli</span><span className="flex-1 border-b border-dotted border-current opacity-40" /><b style={{ color: destaque }}>56</b></span>
-                      </>
-                    ) : (
-                      <span className="flex gap-1.5">
-                        {[0, 1, 2].map((i) => <span key={i} className="h-14 flex-1 rounded-lg bg-black/10" style={i === 0 ? { background: destaque } : undefined} />)}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex items-start gap-2 p-3">
-                    <span className="flex-1"><b className="block">{t}</b><span className="text-sm text-suave">{d}</span></span>
-                    {sim && <Check className="size-5 shrink-0 text-green-600" />}
+                <button key={v} onClick={() => salvarLoja({ estilo: v })} aria-pressed={sim} className={`flex flex-col overflow-hidden rounded-2xl border-2 text-left transition ${sim ? "border-tinta" : "border-linha hover:border-suave"}`}>
+                  <span className="flex h-[84px] w-full flex-col justify-center border-b border-linha px-3" style={{ background: fundo, color: texto }}><MiniTema estilo={v} cor={loja.cor} /></span>
+                  <span className="w-full px-3 py-2">
+                    <span className="flex items-center justify-between gap-2"><b className="text-sm">{t}</b>{sim && <Check className="size-4 shrink-0 text-green-600" />}</span>
+                    <span className="block text-xs leading-snug text-suave">{d}</span>
                   </span>
                 </button>
               );
@@ -250,6 +245,11 @@ export default function Personalizar() {
           </div>
         </Bloco>
 
+        <Bloco titulo="Banners">
+          <p className="-mt-2 text-sm text-suave">Para promoção, evento ou novidade. Tocar no banner pode abrir um prato, uma categoria ou um site. No plano Grátis, depois dos seus aparece uma propaganda do Fomi.</p>
+          <EditarBanners rascunhar={setRascunho} loja={loja} salvarLoja={salvarLoja} categorias={categorias} produtos={produtos} />
+        </Bloco>
+
         <Bloco titulo="Aparência">
           {estiloDe(loja) === "delivery" && <Campo rotulo="Como mostrar os produtos">
             <Opcoes valor={loja.tema.layout} mudar={(v) => tema({ layout: v })} opcoes={[["lista", "Lista com foto"], ["grade", "Grade"], ["destaque", "Fotos grandes"]]} />
@@ -311,6 +311,7 @@ export default function Personalizar() {
             </div>
           </div>
           <HorarioSemana loja={loja} salvarLoja={salvarLoja} />
+          <EditarInfo loja={loja} salvarLoja={salvarLoja} />
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={loja.aceitaRetirada} onChange={() => salvarLoja({ aceitaRetirada: !loja.aceitaRetirada })} /> Aceita retirada no local
           </label>
@@ -327,7 +328,7 @@ export default function Personalizar() {
       </div>
 
       {/* a prévia recebe o rascunho, não o que está salvo */}
-      <PreviaCelular dados={{ loja }} className="xl:sticky xl:top-8 xl:h-[calc(100dvh-4rem)]" />
+      <PreviaCelular dados={{ loja: naPrevia }} className={`${rascunho ? "xl:z-[60] xl:[&_button]:shadow" : ""} xl:sticky xl:top-8 xl:h-[calc(100dvh-4rem)]`} />
     </div>
   );
 }

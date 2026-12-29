@@ -3,11 +3,13 @@ import type { CampoVisivel, Escolha, Estilo, ItemCarrinho, Loja, Pagamento, Stat
 /** Só endereço e WhatsApp aparecem sem o dono pedir. */
 export const MOSTRAR_PADRAO: Record<CampoVisivel, boolean> = { endereco: true, whatsapp: true, horario: false, tempoEntrega: false, taxaEntrega: false, pedidoMinimo: false };
 export const mostra = (loja: Pick<Loja, "mostrar">, c: CampoVisivel) => loja.mostrar?.[c] ?? MOSTRAR_PADRAO[c];
+/** Texto do botão do banner quando o dono não escreve um. */
+export const botaoBanner = (link: string) => (link.startsWith("prato:") ? "Ver prato" : link.startsWith("categoria:") ? "Ver opções" : "Saiba mais");
 // "pop" foi trocado pelo Noturno
 export const estiloDe = (loja: Pick<Loja, "estilo">) => ((loja.estilo as string) === "pop" ? "noturno" : loja.estilo ?? "delivery") as Estilo;
 
 /** Nome de cada tema, como aparece no painel. */
-export const NOME_ESTILO: Record<string, string> = { gourmet: "Gourmet", delivery: "Delivery", minimal: "Minimalista", noturno: "Noturno", bistro: "Bistrô" };
+export const NOME_ESTILO: Record<string, string> = { gourmet: "Gourmet", delivery: "Delivery", minimal: "Minimalista", noturno: "Noturno", bistro: "Bistrô", vitrine: "Vitrine" };
 
 /** O prato aparece nesta categoria (principal ou uma das outras)? */
 export const naCategoria = (p: { categoriaId: string; outrasCategorias?: string[] }, categoriaId: string) =>

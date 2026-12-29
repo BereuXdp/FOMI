@@ -74,6 +74,25 @@ create table if not exists vistas (
   n int not null default 1,
   primary key (loja_id, dia, produto_id)
 );
+-- propagandas do /admin/propagandas; as duas primeiras entram só quando a tabela nasce, para não voltarem se forem apagadas
+do $$ begin
+  if to_regclass('anuncios') is null then
+    create table anuncios (id text primary key, dados jsonb not null, criado_em timestamptz not null default clock_timestamp());
+    insert into anuncios (id, dados) values
+      ('trokdo', '{"botao":"","foto":"","noCardapio":true,"noPainel":true,"ativo":true,"ate":"","nome":"Trokdo","titulo":"Tem restaurante? Faça o cliente voltar com cashback.","texto":"Um QR code no cupom fiscal vira cashback para usar na próxima visita. Não precisa instalar nada no caixa.","link":"https://trokdo.com/","logo":"/marca/trokdo.svg","cor":"#fcc92b"}'),
+      ('opiina', '{"botao":"","foto":"","noCardapio":true,"noPainel":true,"ativo":true,"ate":"","nome":"Opiina","titulo":"Tem restaurante? Saiba o que o cliente achou da visita.","texto":"Pesquisa de satisfação por link e QR code. A nota e o comentário chegam no painel para você resolver rápido.","link":"https://opiina.com/","logo":"","cor":"#2563eb"}');
+  end if;
+end $$;
+-- imagem de propaganda não é de nenhum cardápio
+alter table imagens alter column loja_id drop not null;
+create table if not exists cliques_anuncio (
+  dia date not null,
+  anuncio text not null,
+  onde text not null,
+  loja_id int not null references lojas on delete cascade,
+  n int not null default 1,
+  primary key (dia, anuncio, onde, loja_id)
+);
 create table if not exists logs (
   id serial primary key,
   loja_id int not null references lojas on delete cascade,

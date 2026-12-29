@@ -3,6 +3,7 @@
 import { Info, Lock, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AnunciosPainel } from "@/components/Anuncio";
 import { SeloPro, usePlano } from "@/components/plano";
 import { brl } from "@/lib/formato";
 import { useAoVivo } from "@/lib/api";
@@ -54,7 +55,7 @@ function exemplo(produtos: Produto[]): Venda[] {
 }
 
 export default function Dashboard() {
-  const { pedidos, produtos } = useLoja();
+  const { pedidos, produtos, loja } = useLoja();
   const { pro } = usePlano();
   const [periodo, setPeriodo] = useState<Periodo>("7");
 
@@ -88,6 +89,8 @@ export default function Dashboard() {
       </header>
 
       <Acessos />
+
+      <AnunciosPainel slug={loja.slug} />
 
       {pro && usandoExemplo && (
         <p className="flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800">

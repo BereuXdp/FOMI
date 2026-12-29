@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Clock, Layers, ListOrdered, FileDown, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Layers, ListOrdered, MessageSquareText, FileDown, FileUp, GripVertical, ImagePlus, Loader2, Pencil, Plus, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Foto } from "@/components/Foto";
@@ -53,6 +53,11 @@ export default function GerenciarCardapio() {
   const novoProduto = (categoriaId: string): Produto => ({
     id: novoId(), categoriaId, nome: "", descricao: "", preco: 0, emoji: "🍽️", serve: 1, tags: [], disponivel: true, complementos: [],
   });
+  // salvar vazio tira o aviso; cancelar não muda nada
+  const editarAviso = async (c: Categoria) => {
+    const t = await perguntar(`Aviso de “${c.nome}” para o cliente`, c.aviso ?? "", "Salvar", true);
+    if (t !== null) salvarCategoria({ ...c, aviso: t || undefined });
+  };
   const novaCategoria = async () => { const nome = await perguntar("Nova categoria", "", "Criar"); if (nome?.trim()) salvarCategoria({ id: novoId(), nome: nome.trim() }); };
 
   return (
@@ -133,12 +138,14 @@ export default function GerenciarCardapio() {
               <GripVertical className="size-5 shrink-0 cursor-grab text-suave" aria-label="Arraste para mudar a ordem da categoria" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold">{c.nome} <span className="text-sm font-normal text-suave">· {lista.length}</span></h2>
+                {c.aviso && <button onClick={() => editarAviso(c)} className="block text-left text-sm text-suave">{c.aviso}</button>}
                 {c.quando && (
                   <button onClick={() => setHorarioDe(c)} className={`mt-0.5 flex items-center gap-1.5 text-left text-xs font-semibold ${categoriaVisivel(c) ? "text-green-700" : "text-suave"}`}>
                     <Clock className="size-3.5 shrink-0" /> {categoriaVisivel(c) ? "No cardápio agora" : "Escondida agora"} · {resumoQuando(c)}
                   </button>
                 )}
               </div>
+              <button onClick={() => editarAviso(c)} aria-label={`Aviso de ${c.nome}`} title="Aviso para o cliente" className={`grid size-8 place-items-center rounded-full hover:bg-fundo ${c.aviso ? "text-[var(--destaque)]" : ""}`}><MessageSquareText className="size-4" /></button>
               <button onClick={() => setHorarioDe(c)} aria-label={`Horário de ${c.nome}`} className={`grid size-8 place-items-center rounded-full hover:bg-fundo ${c.quando ? "text-[var(--destaque)]" : ""}`}><Clock className="size-4" /></button>
               <button onClick={() => moverCategoria(c.id, -1)} disabled={ci === 0} aria-label={`Subir ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowUp className="size-4" /></button>
               <button onClick={() => moverCategoria(c.id, 1)} disabled={ci === categorias.length - 1} aria-label={`Descer ${c.nome}`} className="grid size-8 place-items-center rounded-full hover:bg-fundo disabled:opacity-25"><ArrowDown className="size-4" /></button>
@@ -454,7 +461,7 @@ function HorarioCategoria({ c, salvar }: { c: Categoria; salvar: (c: Categoria) 
         {resumoQuando({ ...c, quando: q })}. {visivel ? "Com isso, a categoria está no cardápio agora." : "Com isso, a categoria fica escondida agora."}
       </p>
       <div className="flex gap-2">
-        {c.quando && <button type="button" onClick={() => salvar({ id: c.id, nome: c.nome })} className="rounded-2xl border border-linha px-5 py-3 font-semibold">Mostrar sempre</button>}
+        {c.quando && <button type="button" onClick={() => salvar({ ...c, quando: undefined })} className="rounded-2xl border border-linha px-5 py-3 font-semibold">Mostrar sempre</button>}
         <button type="button" disabled={!q.dias.length} onClick={() => salvar({ ...c, quando: q })} className="flex-1 rounded-2xl bg-tinta py-3 font-bold text-white disabled:opacity-40">Salvar horário</button>
       </div>
     </div>

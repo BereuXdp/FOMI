@@ -25,20 +25,20 @@ function reduzir(arquivo: File, largura: number, tipo: "image/jpeg" | "image/png
 export const MAX_ORIGINAL_MB = 15;
 
 /** `transparente`: logo em PNG/WebP continua PNG, para o fundo transparente não virar preto. */
-export async function enviarImagem(arquivo: File, largura = 900, transparente = false): Promise<string> {
+export async function enviarImagem(arquivo: File, largura = 900, transparente = false, rota = "/api/painel/imagens"): Promise<string> {
   if (arquivo.size > MAX_ORIGINAL_MB * 1024 * 1024) throw new Error(`A imagem tem mais de ${MAX_ORIGINAL_MB} MB. Use uma menor.`);
-  const tipo = transparente && /png|webp/.test(arquivo.type) ? "image/png" : "image/jpeg";
+  const tipo = transparente && /png|webp|svg/.test(arquivo.type) ? "image/png" : "image/jpeg";
   const corpo = await reduzir(arquivo, largura, tipo);
   // conta de teste: a foto fica só neste navegador
-  if (modoTeste()) return URL.createObjectURL(corpo);
-  const r = await fetch("/api/painel/imagens", { method: "POST", headers: { "Content-Type": tipo }, body: corpo });
+  if (modoTeste() && rota.startsWith("/api/painel")) return URL.createObjectURL(corpo);
+  const r = await fetch(rota, { method: "POST", headers: { "Content-Type": tipo }, body: corpo });
   const d = await r.json().catch(() => null);
   if (!r.ok) throw new Error(d?.erro ?? `Erro ${r.status} ao enviar a imagem.`);
   return d.url;
 }
 
 /** Estado do envio para a tela: mostra "enviando" e o erro, se houver. */
-export function useEnvioImagem() {
+export function useEnvioImagem(rota?: string) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const enviar = async (arquivo: File | undefined, largura: number, usar: (url: string) => void, transparente = false) => {
@@ -46,7 +46,7 @@ export function useEnvioImagem() {
     setEnviando(true);
     setErro("");
     try {
-      usar(await enviarImagem(arquivo, largura, transparente));
+      usar(await enviarImagem(arquivo, largura, transparente, rota));
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu para enviar a imagem.");
     } finally {

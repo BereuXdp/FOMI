@@ -61,7 +61,7 @@ export const COMPARATIVO: { grupo: string; itens: { t: string; gratis: boolean |
       { t: "iFood: abrir e fechar junto, puxar o cardápio", gratis: false, pro: true },
       { t: "Webhook para outros sistemas", gratis: false, pro: true },
       { t: "API própria", gratis: false, pro: true },
-      { t: "Sem o selo do sistema no cardápio", gratis: false, pro: true },
+      { t: "Sem o selo do sistema e sem propaganda no cardápio", gratis: false, pro: true },
     ],
   },
 ];

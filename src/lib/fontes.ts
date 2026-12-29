@@ -16,8 +16,9 @@ export const familiaFonte = (f: FonteLoja) => (f.url ? "FonteDaLoja" : f.nome);
 const SO_NORMAL = ["DM Serif Display", "Abril Fatface", "Great Vibes"];
 
 /** @font-face de uma fonte pronta, servida pelo próprio site. */
+export const arquivoFonte = (nome: string) => `/fontes/${nome.toLowerCase().replace(/ /g, "-")}.woff2`;
 export const faceFonte = (nome: string) =>
-  `@font-face{font-family:"${nome}";src:url("/fontes/${nome.toLowerCase().replace(/ /g, "-")}.woff2") format("woff2");font-weight:${SO_NORMAL.includes(nome) ? 400 : "100 900"};font-display:swap}`;
+  `@font-face{font-family:"${nome}";src:url("${arquivoFonte(nome)}") format("woff2");font-weight:${SO_NORMAL.includes(nome) ? 400 : "100 900"};font-display:swap}`;
 
 /** Carrega no navegador a fonte escolhida: uma das prontas ou o arquivo que o dono enviou. */
 export function useFonteLoja(f?: FonteLoja) {

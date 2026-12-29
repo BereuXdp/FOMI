@@ -4,6 +4,7 @@ import { ChevronRight, Clock, MapPin, MessageCircle, Search } from "lucide-react
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FomiLogo } from "@/components/Logo";
+import { AvisoCategoria } from "./Extras";
 import { ROTULO_TAG, brl, mostra, naCategoria } from "@/lib/formato";
 import { abertaAgora } from "@/lib/horario";
 import type { Categoria, Loja, Produto } from "@/lib/tipos";
@@ -18,6 +19,10 @@ type Props = {
   abrir: (p: Produto) => void;
   pro: boolean;
   mesa?: number;
+  /** banners e botão de informações */
+  extras?: React.ReactNode;
+  /** banners e propaganda do fim da página */
+  fim?: React.ReactNode;
 };
 
 /** Texto branco ou escuro em cima da cor da loja, o que der mais contraste. */
@@ -41,7 +46,10 @@ function useSecoes({ loja, categorias, produtos }: Pick<Props, "loja" | "categor
   }, [produtos, categorias]);
   const abas = useRef<HTMLElement>(null);
   useEffect(() => {
-    abas.current?.querySelector(`[data-aba="${ativa}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    const nav = abas.current;
+    const aba = nav?.querySelector<HTMLElement>(`[data-aba="${ativa}"]`);
+    // rola só a barra: scrollIntoView aqui interrompia a página no meio do caminho
+    if (nav && aba) nav.scrollTo({ left: nav.scrollLeft + aba.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - aba.offsetWidth) / 2 });
   }, [ativa]);
   const ir = (id: string) => refs.current[id]?.scrollIntoView({ behavior: "smooth" });
   const marcar = (id: string) => (el: HTMLElement | null) => { refs.current[id] = el; };
@@ -109,7 +117,7 @@ const Vazio = ({ busca, className = "" }: { busca: string; className?: string })
 /* ------------------------------------------------------------------ Minimalista */
 
 /** Tema Minimalista: branco, muito respiro, lista limpa com a foto pequena à direita. */
-export function Minimal({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa }: Props) {
+export function Minimal({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa, extras, fim }: Props) {
   const { secoes, ativa, abas, ir, marcar, etiqueta, aberta, statusLoja, mostrarStatus } = useSecoes({ loja, categorias, produtos });
   const titulo = { fontFamily: "var(--fonte-titulo, var(--f-moderna))" };
   return (
@@ -131,6 +139,8 @@ export function Minimal({ loja, categorias, produtos, busca, setBusca, abrir, pr
         )}
       </header>
 
+      {extras && <div className="mx-auto max-w-2xl px-5 pt-6 empty:hidden">{extras}</div>}
+
       <div className="sticky top-0 z-30 mt-6 border-b border-neutral-200 bg-white/90 backdrop-blur">
         <div className="mx-auto max-w-2xl px-5">
           <nav ref={abas} aria-label="Categorias do cardápio" className="-mx-5 flex gap-6 overflow-x-auto px-5 [scrollbar-width:none]">
@@ -148,6 +158,7 @@ export function Minimal({ loja, categorias, produtos, busca, setBusca, abrir, pr
         {secoes.map(({ c, itens }) => (
           <section key={c.id} data-cat={c.id} ref={marcar(c.id)} className="scroll-mt-16 pt-10">
             <h2 className="text-xs font-semibold uppercase tracking-[.18em] text-neutral-400">{c.nome}</h2>
+            <AvisoCategoria c={c} className="mt-2" />
             <ul className="mt-2 divide-y divide-neutral-100">
               {itens.map((p) => {
                 const tags = p.tags.map(etiqueta).filter(Boolean);
@@ -174,6 +185,7 @@ export function Minimal({ loja, categorias, produtos, busca, setBusca, abrir, pr
         {!secoes.length && <Vazio busca={busca} className="text-neutral-500" />}
       </main>
 
+      {fim}
       <Rodape loja={loja} pro={pro} suave="#a3a3a3" className="mx-auto mt-14 max-w-2xl border-t border-neutral-200 px-5 py-10" />
     </div>
   );
@@ -188,10 +200,9 @@ const CARTAO_N = "color-mix(in srgb, var(--cor) 26%, #241818)";
 const LINHA_N = "rgba(251,239,227,.14)";
 
 /** Tema Noturno: fundo escuro na cor da loja, pratos em cartões com foto redonda e o bloco "Sobre a casa". */
-export function Noturno({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa }: Props) {
+export function Noturno({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa, extras, fim }: Props) {
   const { secoes, ativa, abas, ir, marcar, etiqueta, aberta, statusLoja, mostrarStatus } = useSecoes({ loja, categorias, produtos });
   const serif = { fontFamily: "var(--fonte-titulo, var(--f-classica)), Georgia, serif" };
-  const fotoDe = (itens: Produto[]) => itens.find((p) => p.foto)?.foto;
   const whats = mostra(loja, "whatsapp") && loja.whatsapp;
   const sobre = [
     mostra(loja, "endereco") && loja.endereco && { icone: MapPin, t: "Nosso endereço", v: loja.endereco, href: `https://www.google.com/maps/search/${encodeURIComponent(loja.endereco)}` },
@@ -217,25 +228,9 @@ export function Noturno({ loja, categorias, produtos, busca, setBusca, abrir, pr
         </div>
       </header>
 
-      {/* categorias com foto, como a primeira tela do app de referência */}
-      {!busca && secoes.length > 1 && (
-        <section className="mx-auto max-w-xl px-5">
-          <div className="grid gap-2.5">
-            {secoes.map(({ c, itens }) => (
-              <button key={c.id} onClick={() => ir(c.id)} className="flex items-center gap-3 rounded-2xl p-2 pr-4 text-left transition-transform active:scale-[.98]" style={{ background: CARTAO_N, border: `1px solid ${LINHA_N}` }}>
-                <span className="grid size-12 flex-none place-items-center overflow-hidden rounded-full text-2xl" style={{ background: "rgba(0,0,0,.25)" }}>
-                  {fotoDe(itens) ? <img src={fotoDe(itens)} alt="" className="size-full object-cover" /> : itens[0].emoji}
-                </span>
-                <span className="flex-1 font-semibold">{c.nome}</span>
-                <span className="text-xs opacity-60">{itens.length}</span>
-                <ChevronRight className="size-4 opacity-60" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {extras && <div className="mx-auto max-w-xl px-5 pb-6 empty:hidden">{extras}</div>}
 
-      <div className="sticky top-0 z-30 mt-8 backdrop-blur" style={{ background: `color-mix(in srgb, ${FUNDO_N} 92%, transparent)`, borderBottom: `1px solid ${LINHA_N}` }}>
+      <div className="sticky top-0 z-30 backdrop-blur" style={{ background: `color-mix(in srgb, ${FUNDO_N} 92%, transparent)`, borderBottom: `1px solid ${LINHA_N}` }}>
         <nav ref={abas} aria-label="Categorias do cardápio" className="mx-auto flex max-w-xl gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none]">
           {secoes.map(({ c }) => (
             <button key={c.id} data-aba={c.id} onClick={() => ir(c.id)} aria-current={ativa === c.id || undefined}
@@ -253,6 +248,7 @@ export function Noturno({ loja, categorias, produtos, busca, setBusca, abrir, pr
           <section key={c.id} data-cat={c.id} ref={marcar(c.id)} className="scroll-mt-16 pt-10">
             <h2 className="text-center text-3xl font-semibold" style={serif}>{c.nome}</h2>
             <p className="mt-1 text-center text-xs uppercase tracking-[.2em] opacity-50">{itens.length} {itens.length === 1 ? "opção" : "opções"}</p>
+            <AvisoCategoria c={c} className="mx-auto mt-3 max-w-[44ch] text-center" />
             <div className="mt-5 grid gap-3">
               {itens.map((p) => {
                 const tags = p.tags.map(etiqueta).filter(Boolean);
@@ -301,6 +297,7 @@ export function Noturno({ loja, categorias, produtos, busca, setBusca, abrir, pr
         )}
       </main>
 
+      {fim}
       <footer className="mx-auto mt-12 flex max-w-xl flex-wrap items-center justify-between gap-4 px-5 pb-10 pt-6 text-xs" style={{ borderTop: `1px solid ${LINHA_N}`, color: "rgba(251,239,227,.55)" }}>
         <Link href="/painel" className="underline">Sou o dono</Link>
         {!pro && (
@@ -319,7 +316,7 @@ const PAPEL = "#F6F0E4";
 const SEPIA = "#2b2118";
 
 /** Tema Bistrô: papel creme, letra serifada e tudo centralizado, como cardápio de café e bistrô. */
-export function Bistro({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa }: Props) {
+export function Bistro({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa, extras, fim }: Props) {
   const { secoes, ativa, abas, ir, marcar, etiqueta, aberta, statusLoja, mostrarStatus } = useSecoes({ loja, categorias, produtos });
   const serif = { fontFamily: "var(--fonte-titulo, var(--f-classica)), Georgia, serif" };
   const Enfeite = () => (
@@ -341,6 +338,8 @@ export function Bistro({ loja, categorias, produtos, busca, setBusca, abrir, pro
         {loja.capa && <img src={loja.capa} alt="" className="mt-8 aspect-[16/7] w-full rounded-[999px_999px_24px_24px] object-cover" />}
       </header>
 
+      {extras && <div className="mx-auto max-w-3xl px-6 pb-8 empty:hidden">{extras}</div>}
+
       <div className="sticky top-0 z-30 border-y" style={{ background: `color-mix(in srgb, ${PAPEL} 94%, transparent)`, borderColor: "rgba(43,33,24,.15)", backdropFilter: "blur(8px)" }}>
         <nav ref={abas} aria-label="Categorias do cardápio" className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-6 py-2.5 [scrollbar-width:none] sm:justify-center">
           {secoes.map(({ c }, i) => (
@@ -360,6 +359,7 @@ export function Bistro({ loja, categorias, produtos, busca, setBusca, abrir, pro
           <section key={c.id} data-cat={c.id} ref={marcar(c.id)} className="scroll-mt-16 pt-14">
             <h2 className="text-center text-4xl" style={serif}>{c.nome}</h2>
             <div className="mt-3"><Enfeite /></div>
+            <AvisoCategoria c={c} className="mx-auto mt-4 max-w-[44ch] text-center" />
             <div className={`mt-8 grid gap-x-12 gap-y-6 ${itens.length > 3 ? "md:grid-cols-2" : ""}`}>
               {itens.map((p) => {
                 const tags = p.tags.map(etiqueta).filter(Boolean);
@@ -387,7 +387,85 @@ export function Bistro({ loja, categorias, produtos, busca, setBusca, abrir, pro
         {!secoes.length && <Vazio busca={busca} className="italic" />}
       </main>
 
+      {fim}
       <Rodape loja={loja} pro={pro} suave="rgba(43,33,24,.55)" className="mx-auto mt-16 max-w-3xl border-t px-6 py-10 [border-color:rgba(43,33,24,.15)]" />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Vitrine */
+
+/** Tema Vitrine: a foto é o cartão. Um prato em destaque abre cada categoria e os outros vêm em duas colunas. */
+export function Vitrine({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa, extras, fim }: Props) {
+  const { secoes, ativa, abas, ir, marcar, etiqueta, aberta, statusLoja, mostrarStatus } = useSecoes({ loja, categorias, produtos });
+  const titulo = { fontFamily: "var(--fonte-titulo, var(--f-moderna))" };
+  return (
+    <div className="min-h-dvh bg-[#fff] text-[#161616]" style={{ fontFamily: "var(--f-moderna), system-ui, sans-serif" }}>
+      <header className="relative flex min-h-64 flex-col justify-end overflow-hidden text-[#fff] sm:min-h-80" style={{ background: "color-mix(in srgb, var(--cor) 60%, #161616)" }}>
+        {loja.capa && <img src={loja.capa} alt="" className="absolute inset-0 size-full object-cover" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/5" />
+        <div className="relative mx-auto w-full max-w-3xl px-5 pb-6 pt-24">
+          {mesa && <p className="mb-1 text-sm font-semibold">Mesa {mesa}</p>}
+          <div className="flex items-center gap-3">
+            {loja.logo && <img src={loja.logo} alt="" className="size-14 flex-none rounded-2xl object-cover" />}
+            <h1 className="text-balance text-4xl font-extrabold leading-none tracking-tight" style={titulo}>{loja.nome}</h1>
+          </div>
+          {loja.descricao && <p className="mt-2.5 max-w-[48ch] text-[15px] leading-snug text-white/90">{loja.descricao}</p>}
+          {mostrarStatus && <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span className={`size-2 rounded-full ${aberta ? "bg-green-400" : "bg-red-400"}`} />{statusLoja}</p>}
+        </div>
+      </header>
+
+      {extras && <div className="mx-auto max-w-3xl px-4 pt-4 empty:hidden">{extras}</div>}
+
+      <div className="sticky top-0 z-30 mt-2 bg-[#fff]">
+        <nav ref={abas} aria-label="Categorias do cardápio" className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
+          {secoes.map(({ c }) => (
+            <button key={c.id} data-aba={c.id} onClick={() => ir(c.id)} aria-current={ativa === c.id || undefined}
+              className="flex-none rounded-xl px-3.5 py-2 text-sm font-bold transition-colors"
+              style={ativa === c.id ? { background: "var(--cor)", color: textoSobre(loja.cor) } : { color: "#5c5c5c" }}>
+              {c.nome}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <main className="mx-auto max-w-3xl px-4">
+        {loja.recursos.busca && <div className="pt-2"><Busca busca={busca} setBusca={setBusca} className="rounded-xl bg-[#f1f1f1] focus:ring-2 focus:ring-[color:var(--cor)]" /></div>}
+        {secoes.map(({ c, itens }) => (
+          <section key={c.id} data-cat={c.id} ref={marcar(c.id)} className="scroll-mt-14 pt-7">
+            <h2 className="text-2xl font-extrabold tracking-tight" style={titulo}>{c.nome}</h2>
+            <AvisoCategoria c={c} className="mt-1" />
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {itens.map((p, i) => {
+                // o primeiro ocupa a linha toda; com número par, o último também, para não sobrar buraco
+                const larga = itens.length !== 2 && (i === 0 || (itens.length % 2 === 0 && i === itens.length - 1));
+                const tag = !p.disponivel ? "Esgotado" : p.tags.map(etiqueta).find(Boolean);
+                return (
+                  <button key={p.id} onClick={() => abrir(p)} className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl text-left text-[#fff] transition-transform active:scale-[.98] ${larga ? "col-span-2 aspect-[16/10] sm:aspect-[5/2]" : "aspect-[4/5] sm:aspect-[4/3]"}`} style={{ background: "color-mix(in srgb, var(--cor) 55%, #161616)" }}>
+                    {p.foto
+                      ? <img src={p.foto} alt="" loading="lazy" className={`absolute inset-0 size-full object-cover ${p.disponivel ? "" : "grayscale"}`} />
+                      : <span aria-hidden className={larga ? "absolute right-5 top-4 text-6xl" : "absolute inset-0 grid place-items-center pb-14 text-6xl"}>{p.emoji}</span>}
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 via-45% to-transparent" />
+                    {tag && <span className="absolute left-2.5 top-2.5 max-w-[80%] truncate rounded-lg bg-black/65 px-2 py-1 text-xs font-semibold">{tag}</span>}
+                    <span className={`relative block w-full ${larga ? "p-4" : "p-3"}`}>
+                      <span className={`line-clamp-2 block font-bold leading-tight ${larga ? "text-xl" : "text-[15px]"}`} style={titulo}>{p.nome}</span>
+                      {larga && p.descricao && <span className="mt-1 line-clamp-1 block text-sm text-white/85">{p.descricao}</span>}
+                      <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[15px]">
+                        <b className="font-bold tabular-nums">{brl(p.preco)}</b>
+                        {p.precoAntigo ? <s className="text-sm text-white/75">{brl(p.precoAntigo)}</s> : null}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+        {!secoes.length && <Vazio busca={busca} className="text-[#5c5c5c]" />}
+      </main>
+
+      {fim}
+      <Rodape loja={loja} pro={pro} suave="#6b6b6b" className="mx-auto mt-12 max-w-3xl border-t border-black/10 px-5 py-10" />
     </div>
   );
 }

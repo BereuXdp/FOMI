@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Crown, Download, Loader2, MessageCircle, Search } from "lucide-react";
+import { ArrowLeft, Check, Crown, Download, Loader2, Megaphone, MessageCircle, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -73,7 +73,8 @@ export default function Admin() {
       <header className="flex items-center gap-4 border-b border-linha bg-white px-4 py-3 sm:px-8">
         <FomiLogo tamanho={28} />
         <span className="rounded-full bg-tinta px-2.5 py-1 text-xs font-bold text-white">Admin</span>
-        <Link href="/painel" className="ml-auto flex items-center gap-1.5 text-sm font-semibold"><ArrowLeft className="size-4" /> Painel</Link>
+        <Link href="/admin/propagandas" className="ml-auto flex items-center gap-1.5 text-sm font-semibold"><Megaphone className="size-4" /> Propagandas</Link>
+        <Link href="/painel" className="flex items-center gap-1.5 text-sm font-semibold"><ArrowLeft className="size-4" /> Painel</Link>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-8">

@@ -35,7 +35,11 @@ export type Produto = {
 
 /** Categoria que só aparece em certos dias e horas (promoção). `termina` = "AAAA-MM-DDTHH:MM" em Brasília. */
 export type Quando = { dias: number[]; de: string; ate: string; termina?: string };
-export type Categoria = { id: string; nome: string; quando?: Quando };
+/** `aviso` = recado embaixo do nome, ex.: "Válido de segunda a sexta". */
+export type Categoria = { id: string; nome: string; quando?: Quando; aviso?: string };
+
+/** Banner do topo. `link` = "prato:<id>", "categoria:<id>" ou um site (https). `botao` = texto do botão, só aparece com link. */
+export type Banner = { id: string; foto: string; titulo?: string; link?: string; botao?: string; /** sem isso, fica no início */ lugar?: "fim"; /** só na prévia: o que está sendo montado agora, o carrossel para nele */ foco?: true; /** feito no "Criar banner": guarda as escolhas para editar depois */ arte?: import("./arteBanner").ArteBanner };
 
 /** Um turno do dia, "HH:MM". Fecha antes de abrir = passa da meia-noite. */
 export type Turno = { abre: string; fecha: string };
@@ -55,7 +59,7 @@ export type Recursos = { destaques: boolean; grupo: boolean; montaPraMim: boolea
 export type FonteLoja = { nome: string; url?: string };
 
 /** Visual do cardápio: "gourmet" (restaurante, elegante) ou "delivery" (jeito de app de pedidos). */
-export type Estilo = "gourmet" | "delivery" | "minimal" | "noturno" | "bistro";
+export type Estilo = "gourmet" | "delivery" | "minimal" | "noturno" | "bistro" | "vitrine";
 /** Informações da loja que o dono escolhe mostrar ou não no cardápio. */
 export type CampoVisivel = "endereco" | "whatsapp" | "horario" | "tempoEntrega" | "taxaEntrega" | "pedidoMinimo";
 
@@ -86,6 +90,11 @@ export type Loja = {
   horarios?: Horarios;
   /** calculado no servidor para o cliente: "hoje às 18h" quando está fechada */
   abreEm?: string;
+  /** banners que passam no topo do cardápio */
+  banners?: Banner[];
+  /** Wi-Fi dos clientes: fica público para quem abre o cardápio */
+  wifi?: { rede: string; senha: string };
+  pagamentos?: string[];
   /** etiquetas criadas pela loja (as padrão não ficam aqui) */
   etiquetas?: Etiqueta[];
   /** sem valor = delivery (cardápios criados antes do tema existir) */

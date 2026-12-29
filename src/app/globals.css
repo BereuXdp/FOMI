@@ -142,3 +142,26 @@ html.sem-barra::-webkit-scrollbar, html.sem-barra *::-webkit-scrollbar { display
   body > :not(.so-impressao) { display: none !important; }
   .so-impressao { display: block; }
 }
+
+/* ---------- Mascote (a carinha do assistente) ---------- */
+/* ciclo de 7s: começa piscando (a pose da logo), depois olha em volta */
+.mascote-corpo { transform-origin: 45% 95%; animation: mascote-corpo 7s ease-in-out infinite; }
+.mascote-olhar { animation: mascote-olhar 7s ease-in-out infinite; }
+.mascote-olho { transform-origin: 28.4% 51%; animation: mascote-olho 7s ease-in-out infinite; }
+/* o olho direito aberto é o esquerdo, levado para o lugar do que pisca */
+.mascote-aberto { transform: translate(23%, -6.6%); animation: mascote-aberto 7s step-end infinite; }
+.mascote-pisca { animation: mascote-pisca 7s step-end infinite; }
+.mascote-faisca { transform-origin: 73% 31%; animation: mascote-faisca 7s cubic-bezier(.23, 1, .32, 1) infinite; }
+@keyframes mascote-corpo {
+  0% { transform: none; } 4% { transform: translateY(-9%) rotate(7deg); } 9% { transform: translateY(0) rotate(4deg); } 22% { transform: rotate(4deg); }
+  28%, 46% { transform: none; } 52%, 66% { transform: rotate(-5deg); } 73%, 97% { transform: none; } 100% { transform: none; }
+}
+@keyframes mascote-olhar { 0%, 30% { transform: none; } 34%, 46% { transform: translate(-3.5%, 1%); } 51%, 66% { transform: translate(4.5%, -1%); } 71%, 100% { transform: none; } }
+@keyframes mascote-olho { 0%, 47.5% { transform: none; } 49% { transform: scaleY(.1); } 50.5%, 82% { transform: none; } 83.5% { transform: scaleY(.1); } 85%, 100% { transform: none; } }
+@keyframes mascote-aberto { 0% { opacity: 0; } 24% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mascote-pisca { 0% { opacity: 1; } 24% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes mascote-faisca { 0%, 2% { transform: scale(.5); opacity: 0; } 6%, 20% { transform: none; opacity: 1; } 24%, 100% { transform: scale(.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mascote * { animation: none; }
+  .mascote-aberto { opacity: 0; }
+}

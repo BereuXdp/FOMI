@@ -1,6 +1,6 @@
 "use client";
 
-import { ChefHat, Clock, Copy, Heart, LogOut, MapPin, MessageCircle, Phone, Play, QrCode, Search, Share2, ShoppingBag, Sparkles, Users, Utensils } from "lucide-react";
+import { Clock, Copy, Heart, LogOut, MapPin, MessageCircle, Phone, Play, QrCode, Search, Share2, ShoppingBag, Sparkles, Users, Utensils } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import QR from "qrcode";
@@ -19,8 +19,10 @@ import { itemPadrao } from "@/lib/sugestao";
 import type { ItemCarrinho, Produto } from "@/lib/tipos";
 import { Assistente } from "./Assistente";
 import { Gourmet, paletaGourmet } from "./Gourmet";
-import { Bistro, Minimal, Noturno } from "./TemasExtras";
+import { AvisoCategoria, Extras, FimCardapio } from "./Extras";
+import { Bistro, Vitrine, Minimal, Noturno } from "./TemasExtras";
 import { MontaPraMim } from "./MontaPraMim";
+import { Mascote } from "@/components/Mascote";
 import { ProdutoFolha } from "./ProdutoFolha";
 import { Reels, useFavoritos } from "./Reels";
 import { Sacola } from "./Sacola";
@@ -204,12 +206,15 @@ function Tela() {
   const layout = loja.tema.layout;
   const estilo = estiloDe(loja);
   const gourmet = estilo === "gourmet";
-  const Outro = gourmet ? Gourmet : estilo === "minimal" ? Minimal : estilo === "noturno" ? Noturno : estilo === "bistro" ? Bistro : null;
+  const Outro = gourmet ? Gourmet : estilo === "minimal" ? Minimal : estilo === "noturno" ? Noturno : estilo === "bistro" ? Bistro : estilo === "vitrine" ? Vitrine : null;
+
+  const fim = busca ? null : <FimCardapio loja={loja} categorias={categorias} produtos={produtos} abrir={setAberto} pro={pro} />;
 
   return (
     <TemaLoja loja={loja} className={gourmet ? "" : "pb-28"}>
       {Outro ? (
-        <Outro loja={loja} categorias={categorias} produtos={filtrados} busca={busca} setBusca={setBusca} abrir={setAberto} pro={pro} mesa={mesa} />
+        <Outro loja={loja} categorias={categorias} produtos={filtrados} busca={busca} setBusca={setBusca} abrir={setAberto} pro={pro} mesa={mesa} fim={fim}
+          extras={busca ? null : <Extras loja={loja} categorias={categorias} produtos={produtos} abrir={setAberto} pro={pro} />} />
       ) : (
       <div className="mx-auto max-w-3xl">
         {/* Capa */}
@@ -263,6 +268,8 @@ function Tela() {
             )}
           </div>
         </section>
+
+        <Extras loja={loja} categorias={categorias} produtos={produtos} abrir={setAberto} pro={pro} className="mx-4 mt-4" />
 
         {/* Diferenciais */}
         {noGrupo ? (
@@ -404,7 +411,9 @@ function Tela() {
           if (!lista.length) return null;
           return (
             <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} ref={(el) => { secoes.current[c.id] = el; }} className="scroll-mt-36 px-4 pt-6">
-              <h2 className="titulo-loja mb-3 text-lg font-extrabold">{c.nome}</h2>
+              <h2 className="titulo-loja text-lg font-extrabold">{c.nome}</h2>
+              <AvisoCategoria c={c} className="mt-0.5" />
+              <div className="h-3" />
               <div className={layout === "lista" ? "divide-y divide-linha overflow-hidden rounded-3xl bg-white shadow-sm" : layout === "grade" ? "grid grid-cols-2 gap-3 sm:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
                 {lista.map((p) => <CartaoProduto key={p.id} p={p} layout={layout} abrir={() => setAberto(p)} />)}
               </div>
@@ -413,6 +422,7 @@ function Tela() {
         })}
         {busca && !filtrados.length && <p className="px-4 py-10 text-center text-suave">Nada encontrado para “{busca}”.</p>}
 
+        {fim}
         <footer className="px-4 py-10 text-center text-xs text-suave">
           {mostra(loja, "horario") && loja.horario && <>{loja.horario} · </>}<Link href="/painel" className="underline">Sou o dono</Link>
           {!pro && (
@@ -446,11 +456,12 @@ function Tela() {
       {r.assistente !== false && !chat && (
         <button
           onClick={() => setChat({})}
+          aria-label="Me ajuda a escolher"
+          title="Me ajuda a escolher"
           style={gourmet ? { background: paletaGourmet(loja).escura, color: "#fffdf4" } : undefined}
-          className={`fixed right-4 z-40 flex items-center gap-2 rounded-full py-2.5 pl-2.5 pr-4 text-sm font-bold shadow-xl ring-1 ring-white/15 ${gourmet ? "" : "bg-tinta text-fundo"} transition-[bottom] duration-200 ${podePedir && qtd > 0 ? "bottom-24" : "bottom-5"}`}
+          className={`fixed right-4 z-40 grid size-16 place-items-center rounded-full shadow-xl ring-1 ring-white/15 active:scale-95 ${gourmet ? "" : "bg-tinta text-fundo"} transition-[bottom,scale] duration-200 ${podePedir && qtd > 0 ? "bottom-24" : "bottom-5"}`}
         >
-          <span className="bg-cor grid size-8 place-items-center rounded-full text-white"><ChefHat className="size-4" /></span>
-          Me ajuda a escolher
+          <Mascote largura={62} className="translate-x-[5px] -translate-y-0.5" />
         </button>
       )}
 

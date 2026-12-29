@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FomiLogo } from "@/components/Logo";
+import { AvisoCategoria } from "./Extras";
 import { ROTULO_TAG, brl, mostra, naCategoria } from "@/lib/formato";
 import { abertaAgora } from "@/lib/horario";
 import type { Categoria, Loja, Produto } from "@/lib/tipos";
@@ -79,10 +80,14 @@ type Props = {
   abrir: (p: Produto) => void;
   pro: boolean;
   mesa?: number;
+  /** banners e botão de informações */
+  extras?: React.ReactNode;
+  /** banners e propaganda do fim da página */
+  fim?: React.ReactNode;
 };
 
 /** Tema Gourmet: cardápio de restaurante, com letras finas, preços pontilhados e uma foto por seção. */
-export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa }: Props) {
+export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pro, mesa, extras, fim }: Props) {
   const secoes = categorias.map((c) => ({ c, itens: produtos.filter((p) => naCategoria(p, c.id)) })).filter((s) => s.itens.length);
   const fotoDe = (itens: Produto[]) => itens.find((p) => p.foto);
   const atalhos = busca ? [] : secoes.filter((s) => fotoDe(s.itens));
@@ -99,7 +104,10 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
   }, [produtos, categorias]);
   const abas = useRef<HTMLElement>(null);
   useEffect(() => {
-    abas.current?.querySelector(`[data-aba="${ativa}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    const nav = abas.current;
+    const aba = nav?.querySelector<HTMLElement>(`[data-aba="${ativa}"]`);
+    // rola só a barra: scrollIntoView aqui interrompia a página no meio do caminho
+    if (nav && aba) nav.scrollTo({ left: nav.scrollLeft + aba.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - aba.offsetWidth) / 2 });
   }, [ativa]);
   const ir = (id: string) => refs.current[id]?.scrollIntoView({ behavior: "smooth" });
   // a barra do topo fica sólida quando a página desce
@@ -153,6 +161,8 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
           )}
         </div>
       </section>
+
+      {extras && <div className="mx-auto max-w-3xl px-6 pb-10 pt-8 empty:hidden sm:px-10">{extras}</div>}
 
       {/* atalhos com foto */}
       {atalhos.length > 1 && (
@@ -223,6 +233,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
                   <h2 className="mb-8 text-[clamp(40px,6vw,80px)] font-light uppercase leading-[.9] tracking-[-.03em]" style={{ fontFamily: "var(--g-serif)", color: VERDE }}>
                     <Titulo nome={c.nome} />
                   </h2>
+                  <AvisoCategoria c={c} className="-mt-4 mb-8 max-w-[62ch]" />
                   <div className={foto ? "" : "grid gap-x-16 md:grid-cols-2"}>
                     {itens.map((p) => {
                       const tags = p.tags.map(etiqueta).filter(Boolean);
@@ -261,6 +272,7 @@ export function Gourmet({ loja, categorias, produtos, busca, setBusca, abrir, pr
       </div>
 
       {/* rodapé */}
+      {fim}
       <footer className="border-t border-white/15">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 sm:grid-cols-2 sm:px-10 lg:grid-cols-4">
           <div>
