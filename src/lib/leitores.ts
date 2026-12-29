@@ -4,7 +4,7 @@
  * Leitores de arquivo do importador. Rodam no navegador (o arquivo não sai do computador),
  * e as bibliotecas pesadas só carregam quando usadas.
  */
-import { deTabela, deTexto, type LinhaImportada } from "./importar";
+import { deIfood, deTabela, deTexto, type LinhaImportada } from "./importar";
 import type { Categoria, Produto } from "./tipos";
 
 export type Progresso = (texto: string, pct?: number) => void;
@@ -28,12 +28,17 @@ export async function lerArquivo(f: File, progresso: Progresso): Promise<Resulta
     if (Array.isArray(d)) return { tipo: "linhas", linhas: deTabela([Object.keys(d[0] ?? {}), ...d.map((o: object) => Object.values(o))]) };
     throw new Error("JSON em formato desconhecido.");
   }
+  if (e === "html" || e === "htm") {
+    const linhas = deIfood(await f.text());
+    if (!linhas.length) throw new Error("Não achei pratos nessa página. Envie a página da sua loja no iFood salva pelo navegador (Ctrl+S), com o cardápio aparecendo.");
+    return { tipo: "linhas", linhas };
+  }
   if (e === "docx") return { tipo: "linhas", ...(await lerDocx(f)) };
   if (["txt", "md", "rtf"].includes(e) || f.type.startsWith("text/")) {
     const texto = await f.text();
     return { tipo: "linhas", linhas: deTexto(texto), textoBruto: texto };
   }
-  throw new Error(`Formato .${e} ainda não suportado. Tente Excel, CSV, PDF, Word ou texto.`);
+  throw new Error(`Formato .${e} ainda não suportado. Tente Excel, CSV, PDF, Word, texto ou a página do iFood salva.`);
 }
 
 async function lerPlanilha(f: File): Promise<LinhaImportada[]> {

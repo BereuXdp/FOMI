@@ -297,3 +297,27 @@ export function casarFoto(arquivo: string, linhas: LinhaImportada[]) {
     .filter((l) => { const x = limpo(l.nome); return x.length >= 3 && (n.includes(x) || x.includes(n)); })
     .sort((a, b) => Math.abs(limpo(a.nome).length - n.length) - Math.abs(limpo(b.nome).length - n.length))[0];
 }
+
+/**
+ * Página do iFood salva pelo próprio dono (Ctrl+S no navegador dele). Lê categorias, pratos e preços do HTML.
+ * A foto vem como endereço público do iFood: a tela baixa e guarda no Fomi (o Ctrl+S só salva as fotos que já tinham aparecido).
+ */
+export function deIfood(html: string): LinhaImportada[] {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const saida: LinhaImportada[] = [];
+  for (const g of doc.querySelectorAll(".restaurant-menu-group")) {
+    const categoria = g.querySelector(".restaurant-menu-group__title")?.textContent?.trim() || "Cardápio";
+    for (const a of g.querySelectorAll("a.dish-card")) {
+      const t = (s: string) => a.querySelector(s)?.textContent?.trim() ?? "";
+      // em promoção o iFood mostra o preço com desconto e o original; no cardápio vale o original
+      const preco = lerPreco((t(".dish-card__price--original") || t(".dish-card__price")).replace(/a partir de/i, "")) ?? 0;
+      const arq = a.querySelector("img.dish-card__image:not(.dish-card__image-placeholder)")?.getAttribute("src")?.split("/").pop();
+      const loja = (a.getAttribute("href") ?? "").split("?")[0].split("/").pop();
+      saida.push({
+        id: novoId(), incluir: true, categoria, codigo: "", nome: t(".dish-card__description"), descricao: t(".dish-card__details"), preco, precosExtras: [],
+        foto: arq && loja ? `https://static-images.ifood.com.br/image/upload/t_high/pratos/${loja}/${encodeURIComponent(decodeURIComponent(arq))}` : undefined,
+      });
+    }
+  }
+  return saida.filter((l) => l.nome);
+}

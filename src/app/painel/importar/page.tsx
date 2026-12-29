@@ -62,8 +62,31 @@ export default function Importar() {
         return;
       }
       setBruto(r.textoBruto ?? "");
-      return r.linhas;
+      // fotos do iFood: a linha começa sem foto e a foto entra quando o Fomi terminar de guardar
+      const doIfood = r.linhas.filter((l) => l.foto?.startsWith("https://static-images.ifood.com.br/")).map((l) => [l.id, l.foto!] as const);
+      if (doIfood.length) setTimeout(() => fotosDoIfood(doIfood));
+      return r.linhas.map((l) => (l.foto?.startsWith("https://static-images.ifood.com.br/") ? { ...l, foto: undefined } : l));
     });
+
+  /** O navegador do dono baixa a foto pública do prato no iFood e guarda no Fomi. Se não der, o prato fica sem foto. */
+  const fotosDoIfood = async (lista: (readonly [string, string])[]) => {
+    setEnviando(Object.fromEntries(lista.map(([id]) => [id, true])));
+    let falhou = 0;
+    for (let i = 0; i < lista.length; i += 3) {
+      await Promise.all(lista.slice(i, i + 3).map(async ([id, url]) => {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error();
+          const b = await r.blob();
+          await fotoDe(id, new File([b], "foto.jpg", { type: b.type || "image/jpeg" }));
+        } catch {
+          falhou++;
+          setEnviando((e) => ({ ...e, [id]: false }));
+        }
+      }));
+    }
+    setAvisoFotos(`${lista.length - falhou} foto${lista.length - falhou === 1 ? "" : "s"} trazida${lista.length - falhou === 1 ? "" : "s"} do iFood.${falhou ? ` ${falhou} não vieram: coloque pelo botão da linha.` : ""}`);
+  };
 
   const m = (id: string, x: Partial<LinhaImportada>) => setLinhas((ls) => ls!.map((l) => (l.id === id ? { ...l, ...x } : l)));
   const incluidas = linhas?.filter((l) => l.incluir) ?? [];
@@ -371,14 +394,14 @@ export default function Importar() {
                       <span className="text-sm text-suave">ou arraste e solte aqui</span>
                     </span>
                     <span className="flex flex-wrap justify-center gap-1.5">
-                      {["Excel", "CSV", "PDF", "Word", "Texto"].map((t) => <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold text-suave">{t}</span>)}
+                      {["Excel", "CSV", "PDF", "Word", "Texto", "Página do iFood"].map((t) => <span key={t} className="rounded-full bg-fundo px-2.5 py-1 text-xs font-semibold text-suave">{t}</span>)}
                     </span>
                   </>
                 )}
               </button>
               <input
                 ref={input} type="file" className="sr-only"
-                accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json"
+                accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json,.html,.htm"
                 onChange={(e) => { arquivo(e.target.files?.[0]); e.target.value = ""; }}
               />
             </>
@@ -432,13 +455,16 @@ export default function Importar() {
           </div>
 
           <div className="rounded-3xl border border-linha bg-white p-5 shadow-sm">
-            <p className="flex items-center gap-2 font-bold"><Store className="size-5 text-[#ea1d2c]" /> Tem cardápio no iFood?</p>
-            <p className="mt-1.5 text-sm text-suave">
-              O iFood não deixa outros sites copiarem o cardápio. Passe os pratos para a <b className="text-tinta">planilha modelo</b> (ou exporte do seu sistema de pedidos) e envie aqui.
-            </p>
-            <p className="mt-2 text-sm text-suave">
-              Dica para as fotos: salve cada foto com o nome do prato (ex.: <code className="text-xs">bacon-duplo.jpg</code>). Na revisão, use <b className="text-tinta">Adicionar várias fotos</b> e cada uma vai sozinha para o prato certo.
-            </p>
+            <p className="flex items-center gap-2 font-bold"><Store className="size-5 text-[#ea1d2c]" /> Importar do iFood</p>
+            <p className="mt-1.5 text-sm text-suave">Traz categorias, pratos, descrições, preços e fotos da sua loja no iFood. Faça no computador:</p>
+            <ol className="mt-2 space-y-1.5 text-sm text-suave">
+              <li>1. Abra a página da sua loja no iFood</li>
+              <li>2. Aperte <b className="text-tinta">Ctrl+S</b> (no Mac, <b className="text-tinta">Cmd+S</b>) e salve</li>
+              <li>3. Envie aqui o arquivo que termina em <code className="text-xs">.html</code></li>
+            </ol>
+            <button onClick={() => { setFonte("arquivo"); setTimeout(() => input.current?.click()); }} disabled={!!status} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ea1d2c] px-4 py-3 text-sm font-bold text-white disabled:opacity-40">
+              <FileUp className="size-4" /> Enviar página do iFood
+            </button>
           </div>
 
           <button onClick={baixarBackup} className="flex w-full items-center justify-center gap-2 rounded-full border border-linha bg-white px-4 py-2.5 text-sm font-semibold">
