@@ -302,6 +302,9 @@ export function casarFoto(arquivo: string, linhas: LinhaImportada[]) {
  * Página do iFood salva pelo próprio dono (Ctrl+S no navegador dele). Lê categorias, pratos e preços do HTML.
  * A foto vem como endereço público do iFood: a tela baixa e guarda no Fomi (o Ctrl+S só salva as fotos que já tinham aparecido).
  */
+/** Endereço de foto nos servidores de imagem do iFood (static-images.ifood.com.br, static.ifood-static.com.br). */
+export const fotoDoIfood = (u?: string) => !!u && /^https:\/\/static[\w.-]*\.ifood(-static)?\.com\.br\//.test(u) && !u.includes("placeholder");
+
 export function deIfood(html: string): LinhaImportada[] {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const saida: LinhaImportada[] = [];
@@ -317,7 +320,7 @@ export function deIfood(html: string): LinhaImportada[] {
       saida.push({
         id: novoId(), incluir: true, categoria, codigo: "", nome: t(".dish-card__description"), descricao: t(".dish-card__details"), preco, precosExtras: [],
         // .mhtml guarda o endereço original (vale para todas); o .html só o nome do arquivo, e aí o endereço é remontado
-        foto: src.startsWith("https://static-images.ifood.com.br/") ? src.replace(/\/upload\/t_[^/]+\//, "/upload/t_high/")
+        foto: fotoDoIfood(src) ? src.replace(/\/upload\/t_[^/]+\//, "/upload/t_high/")
           : arq && loja ? `https://static-images.ifood.com.br/image/upload/t_high/pratos/${loja}/${encodeURIComponent(decodeURIComponent(arq))}` : undefined,
       });
     }

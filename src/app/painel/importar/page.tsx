@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { estiloInput, useDialogo } from "@/components/ui";
 import { acharPratoIgual, brl } from "@/lib/formato";
 import { enviarImagem } from "@/lib/imagem";
-import { type LinhaImportada, casarFoto, paraProdutos } from "@/lib/importar";
+import { type LinhaImportada, casarFoto, fotoDoIfood, paraProdutos } from "@/lib/importar";
 import { baixarModelo, lerArquivo, lerTextoColado } from "@/lib/leitores";
 import { useLoja } from "@/lib/store";
 
@@ -63,13 +63,13 @@ export default function Importar() {
       }
       setBruto(r.textoBruto ?? "");
       // fotos do iFood: a linha começa sem foto e a foto entra quando o Fomi terminar de guardar
-      const doIfood = r.linhas.filter((l) => l.foto?.startsWith("https://static-images.ifood.com.br/")).map((l) => [l.id, l.foto!] as const);
-      if (doIfood.length) setTimeout(() => fotosDoIfood(doIfood));
-      return r.linhas.map((l) => (l.foto?.startsWith("https://static-images.ifood.com.br/") ? { ...l, foto: undefined } : l));
+      const doIfood = r.linhas.filter((l) => fotoDoIfood(l.foto)).map((l) => [l.id, l.foto!] as const);
+      if (/\.(m?html?|mht)$/i.test(f.name)) setTimeout(() => fotosDoIfood(doIfood, r.linhas.length));
+      return r.linhas.map((l) => (fotoDoIfood(l.foto) ? { ...l, foto: undefined } : l));
     });
 
   /** O navegador do dono baixa a foto pública do prato no iFood e guarda no Fomi. Se não der, o prato fica sem foto. */
-  const fotosDoIfood = async (lista: (readonly [string, string])[]) => {
+  const fotosDoIfood = async (lista: (readonly [string, string])[], total: number) => {
     setEnviando(Object.fromEntries(lista.map(([id]) => [id, true])));
     let falhou = 0;
     for (let i = 0; i < lista.length; i += 3) {
@@ -85,7 +85,8 @@ export default function Importar() {
         }
       }));
     }
-    setAvisoFotos(`${lista.length - falhou} foto${lista.length - falhou === 1 ? "" : "s"} trazida${lista.length - falhou === 1 ? "" : "s"} do iFood.${falhou ? ` ${falhou} não vieram: coloque pelo botão da linha.` : ""}`);
+    const sem = total - lista.length + falhou;
+    setAvisoFotos(`${lista.length - falhou} foto${lista.length - falhou === 1 ? "" : "s"} trazida${lista.length - falhou === 1 ? "" : "s"} do iFood.${sem ? ` ${sem} prato${sem === 1 ? "" : "s"} sem foto: se tiver${sem === 1 ? "" : "em"} foto no iFood, abra a loja, role devagar até o fim (o iFood só carrega a foto quando ela aparece na tela), salve de novo e envie. Ou coloque pelo botão da linha.` : ""}`);
   };
 
   const m = (id: string, x: Partial<LinhaImportada>) => setLinhas((ls) => ls!.map((l) => (l.id === id ? { ...l, ...x } : l)));
@@ -458,7 +459,7 @@ export default function Importar() {
             <p className="flex items-center gap-2 font-bold"><Store className="size-5 text-[#ea1d2c]" /> Importar do iFood</p>
             <p className="mt-1.5 text-sm text-suave">Traz categorias, pratos, descrições, preços e fotos da sua loja no iFood. Faça no computador:</p>
             <ol className="mt-2 space-y-1.5 text-sm text-suave">
-              <li>1. Abra a página da sua loja no iFood e <b className="text-tinta">role até o fim</b>, para todas as fotos carregarem</li>
+              <li>1. Abra a página da sua loja no iFood e <b className="text-tinta">role devagar até o fim</b>, esperando as fotos aparecerem (o iFood só carrega a foto quando ela aparece na tela)</li>
               <li>2. Aperte <b className="text-tinta">Ctrl+S</b> (no Mac, <b className="text-tinta">Cmd+S</b>) e, em Tipo, escolha <b className="text-tinta">Página da Web, arquivo único</b></li>
               <li>3. Envie aqui o arquivo que termina em <code className="text-xs">.mhtml</code></li>
             </ol>
