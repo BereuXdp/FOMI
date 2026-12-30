@@ -79,8 +79,8 @@ do $$ begin
   if to_regclass('anuncios') is null then
     create table anuncios (id text primary key, dados jsonb not null, criado_em timestamptz not null default clock_timestamp());
     insert into anuncios (id, dados) values
-      ('trokdo', '{"botao":"","foto":"","noCardapio":true,"noPainel":true,"ativo":true,"ate":"","nome":"Trokdo","titulo":"Tem restaurante? Faça o cliente voltar com cashback.","texto":"Um QR code no cupom fiscal vira cashback para usar na próxima visita. Não precisa instalar nada no caixa.","link":"https://trokdo.com/","logo":"/marca/trokdo.svg","cor":"#fcc92b"}'),
-      ('opiina', '{"botao":"","foto":"","noCardapio":true,"noPainel":true,"ativo":true,"ate":"","nome":"Opiina","titulo":"Tem restaurante? Saiba o que o cliente achou da visita.","texto":"Pesquisa de satisfação por link e QR code. A nota e o comentário chegam no painel para você resolver rápido.","link":"https://opiina.com/","logo":"","cor":"#2563eb"}');
+      ('trokdo', '{"botao":"","foto":"/marca/anuncio-trokdo.webp","noCardapio":true,"noPainel":true,"ativo":true,"ate":"","nome":"Trokdo","titulo":"Tem restaurante? Faça o cliente voltar com cashback.","texto":"Um QR code no cupom fiscal vira cashback para usar na próxima visita. Não precisa instalar nada no caixa.","link":"https://trokdo.com/","logo":"/marca/trokdo.svg","cor":"#fcc92b"}'),
+      ('opiina', '{"botao":"","foto":"/marca/anuncio-opiina.webp","noCardapio":true,"noPainel":true,"ativo":true,"ate":"","nome":"Opiina","titulo":"Tem restaurante? Saiba o que o cliente achou da visita.","texto":"Pesquisa de satisfação por link e QR code. A nota e o comentário chegam no painel para você resolver rápido.","link":"https://opiina.com/","logo":"","cor":"#2563eb"}');
   end if;
 end $$;
 -- imagem de propaganda não é de nenhum cardápio

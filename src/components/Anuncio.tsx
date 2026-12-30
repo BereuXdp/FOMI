@@ -69,16 +69,16 @@ export function AnunciosPainel({ slug }: { slug: string }) {
       <h2 className="text-xl font-extrabold">Mais para o seu restaurante</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {lista.map((a) => {
-          const cor = corDaLetra(a.cor);
+          // a arte já traz a marca e o título; embaixo dela ficam só a explicação e o botão
+          const cor = a.foto ? "" : corDaLetra(a.cor);
           return (
-            <div key={a.id} className="flex flex-col items-start overflow-hidden rounded-3xl" style={{ background: a.cor, color: cor }}>
-              {a.foto && <img src={a.foto} alt="" className="aspect-[2/1] w-full object-cover" />}
+            <div key={a.id} className={`flex flex-col items-start overflow-hidden rounded-3xl ${a.foto ? "border border-linha bg-white" : ""}`} style={a.foto ? undefined : { background: a.cor, color: cor }}>
+              {a.foto && <img src={a.foto} alt={`${a.nome}: ${a.titulo}`} className="aspect-[2/1] w-full object-cover" />}
               <div className="flex flex-1 flex-col items-start p-5">
-                <Marca a={a} />
-                <b className="mt-4 text-xl leading-tight">{a.titulo}</b>
-                {a.texto && <p className="mt-1.5 max-w-[46ch] text-sm">{a.texto}</p>}
+                {!a.foto && <><Marca a={a} /><b className="mb-1.5 mt-4 text-xl leading-tight">{a.titulo}</b></>}
+                {a.texto && <p className="max-w-[46ch] text-sm">{a.texto}</p>}
                 <a href={linkAnuncio(a, "painel", slug)} target="_blank" rel="noopener" className="mt-auto" >
-                  <span className="mt-5 flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold" style={{ background: cor, color: corDaLetra(cor) }}>
+                  <span className={`flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold ${a.texto || !a.foto ? "mt-5" : ""} ${a.foto ? "bg-tinta text-white" : ""}`} style={a.foto ? undefined : { background: cor, color: corDaLetra(cor) }}>
                     {a.botao || "Saiba mais"} <ArrowUpRight className="size-4" />
                   </span>
                 </a>
