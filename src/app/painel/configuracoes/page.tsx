@@ -325,7 +325,7 @@ function Senha() {
 function Aparencia() {
   const p = usePreferencias();
   const escuroAgora = usePainelEscuro();
-  const padrao = p.modo === "claro" && p.destaque.toLowerCase() === "#d9342b" && !p.escuro && p.fundo === "creme" && !p.textoGrande && !p.recolhido;
+  const padrao = p.modo === "claro" && p.destaque.toLowerCase() === "#d9342b" && !p.escuro && p.fundo === "branco" && !p.textoGrande && !p.recolhido;
 
   return (
     <>
@@ -333,7 +333,7 @@ function Aparencia() {
         <div className="grid grid-cols-3 gap-3">
           {([["claro", "Claro", Sun], ["escuro", "Escuro", Moon], ["auto", "Automático", Monitor]] as const).map(([m, t, I]) => (
             <Opcao key={m} rotulo={t} ativo={p.modo === m} onClick={() => p.mudar({ modo: m })}>
-              <span className={`grid h-12 w-full place-items-center rounded-lg border border-black/10 ${m === "escuro" ? "bg-[#141312] text-[#f1ece4]" : m === "claro" ? "bg-[#f4efe6] text-[#1c1a16]" : "bg-[linear-gradient(135deg,#f4efe6_50%,#141312_50%)] text-[var(--destaque)]"}`}>
+              <span className={`grid h-12 w-full place-items-center rounded-lg border border-black/10 ${m === "escuro" ? "bg-[#111214] text-[#f1ece4]" : m === "claro" ? "bg-[#f3f3f3] text-[#111111]" : "bg-[linear-gradient(135deg,#f3f3f3_50%,#111214_50%)] text-[var(--destaque)]"}`}>
                 <I className="size-5" />
               </span>
             </Opcao>
@@ -380,7 +380,7 @@ function Aparencia() {
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-suave">
         <p>Muda só o seu painel, neste navegador. As cores do cardápio ficam na aba Cardápio.</p>
         {!padrao && (
-          <button onClick={() => p.mudar({ modo: "claro", destaque: "#D9342B", escuro: false, fundo: "creme", textoGrande: false, recolhido: false })} className="font-semibold text-tinta underline">
+          <button onClick={() => p.mudar({ modo: "claro", destaque: "#D9342B", escuro: false, fundo: "branco", textoGrande: false, recolhido: false })} className="font-semibold text-tinta underline">
             Voltar ao visual padrão
           </button>
         )}

@@ -53,7 +53,7 @@ export function ConfirmarWhatsapp({ sair }: { sair: () => void }) {
       <div className="w-full max-w-sm">
         <FomiLogo tamanho={30} />
         <div className="mt-8 grid size-14 place-items-center rounded-2xl bg-[#25D366] text-white"><MessageCircle className="size-7" /></div>
-        <h1 className="mt-5 font-display text-4xl font-extrabold leading-[0.95]">Confirme seu WhatsApp</h1>
+        <h1 className="mt-5 font-display text-4xl leading-none">Confirme seu WhatsApp</h1>
 
         {trocando ? (
           <form onSubmit={(e) => { e.preventDefault(); if (numero.replace(/\D/g, "").length < 10) return setErro("Digite o WhatsApp com DDD."); enviar(numero); }} className="mt-6 space-y-3">
@@ -61,10 +61,10 @@ export function ConfirmarWhatsapp({ sair }: { sair: () => void }) {
             <label className="block">
               <span className="mb-1.5 block text-sm font-semibold">WhatsApp</span>
               <input type="tel" inputMode="tel" autoComplete="tel" autoFocus value={numero} onChange={(e) => setNumero(fone(e.target.value))} placeholder="(11) 91234-5678"
-                className="w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 outline-none focus:border-tinta" />
+                className="w-full rounded-xl border border-linha bg-white px-4 py-3.5 outline-none focus:border-tinta" />
             </label>
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button disabled={ocupado} className="botao-fomi botao-tomate w-full !py-4 disabled:opacity-60">
+            <button disabled={ocupado} className="botao-fomi botao-primario w-full disabled:opacity-60">
               {ocupado && <Loader2 className="size-4 animate-spin" />} Mandar código
             </button>
             {whatsapp && <button type="button" onClick={() => { setTrocando(false); setErro(""); }} className="w-full text-sm font-semibold text-suave underline">Voltar</button>}
@@ -81,11 +81,11 @@ export function ConfirmarWhatsapp({ sair }: { sair: () => void }) {
                   setCodigo(c);
                   if (c.length === 6) confirmar(c);
                 }}
-                className="w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 text-center font-mono text-2xl tracking-[0.4em] outline-none focus:border-tinta"
+                className="w-full rounded-xl border border-linha bg-white px-4 py-3.5 text-center font-mono text-2xl tracking-[0.4em] outline-none focus:border-tinta"
               />
             </label>
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button disabled={ocupado || codigo.length !== 6} className="botao-fomi botao-tomate w-full !py-4 disabled:opacity-60">
+            <button disabled={ocupado || codigo.length !== 6} className="botao-fomi botao-primario w-full disabled:opacity-60">
               {ocupado && <Loader2 className="size-4 animate-spin" />} Confirmar
             </button>
             <div className="flex justify-between text-sm font-semibold text-suave">

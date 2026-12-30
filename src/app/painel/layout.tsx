@@ -95,7 +95,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     document.documentElement.style.fontSize = pref.textoGrande ? "112.5%" : "";
     return () => { document.documentElement.style.fontSize = ""; };
   }, [pref.textoGrande]);
-  const fundo = FUNDOS[pref.fundo] ?? FUNDOS.creme;
+  const fundo = FUNDOS[pref.fundo] ?? FUNDOS.branco;
   const varsPainel = {
     "--destaque": destaque,
     "--destaque-texto": textoSobre(destaque),
@@ -112,7 +112,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // cores do menu nos dois temas
   const c = escuro
-    ? { aside: "bg-[#232120] text-[#f4efe6] border-white/5", suave: "text-white/45", hover: "hover:bg-white/5", ativo: "bg-white/10", campo: "bg-white/10 placeholder:text-white/40", linha: "bg-white/10", seg: "bg-white/5", segAtivo: "bg-white/15", dica: "bg-[#f4efe6] text-tinta" }
+    ? { aside: "bg-[#17181b] text-[#f4f5f6] border-white/10", suave: "text-white/60", hover: "hover:bg-white/5", ativo: "bg-white/10", campo: "bg-white/10 placeholder:text-white/60", linha: "bg-white/10", seg: "bg-white/5", segAtivo: "bg-white/15", dica: "bg-[#f4f5f6] !text-[#0d111b]" }
     : { aside: "bg-white text-tinta border-linha", suave: "text-suave", hover: "hover:bg-fundo", ativo: "bg-fundo", campo: "bg-fundo placeholder:text-suave", linha: "bg-linha", seg: "bg-fundo", segAtivo: "bg-white shadow-sm", dica: "bg-tinta text-white" };
 
   /** Balão com o nome do item quando o menu está recolhido. */
@@ -171,7 +171,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <button
             onClick={() => setRecolhido((r) => !r)}
             aria-label={recolhido ? "Abrir o menu" : "Recolher o menu"}
-            className={`absolute grid size-7 place-items-center rounded-full bg-[var(--destaque)] text-[var(--destaque-texto)] shadow-md ring-4 ${escuro ? "ring-[#232120]" : "ring-white"} ${recolhido ? "-right-[26px]" : "-right-[30px]"}`}
+            className={`absolute grid size-7 place-items-center rounded-lg border ${escuro ? "border-white/15 bg-[#17181b]" : "border-linha bg-white"} ${recolhido ? "-right-[26px]" : "-right-[30px]"}`}
           >
             <ChevronLeft className={`size-4 transition-transform duration-200 ${recolhido ? "rotate-180" : ""}`} />
           </button>
@@ -222,9 +222,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     aria-current={ativo ? "page" : undefined}
                     className={`group relative my-0.5 flex items-center gap-3 rounded-xl text-sm font-semibold ${recolhido ? "mx-auto size-11 justify-center" : "px-3 py-2.5"} ${ativo ? c.ativo : c.hover}`}
                   >
-                    {/* marca do item ativo na borda do menu */}
-                    {ativo && <span className={`absolute top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-[var(--destaque)] ${recolhido ? "-left-3" : "-left-4"}`} />}
-                    <Icone className="size-[19px] shrink-0" strokeWidth={ativo ? 2.25 : 1.9} />
+                    <Icone className={`size-[19px] shrink-0 ${ativo ? "text-[var(--destaque)]" : ""}`} strokeWidth={ativo ? 2.25 : 1.9} />
                     {!recolhido && <span className="truncate">{t}</span>}
                     {href === "/painel" && montado && novos > 0 && <Contador n={novos} />}
                     {travado && !recolhido && <Lock className="ml-auto size-3.5 opacity-50" aria-label="Plano Pro" />}
@@ -318,9 +316,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       <main className="min-w-0 flex-1 p-4 md:p-8">
         {teste && (
-          <div role="status" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-950">
-            <p className="flex-1"><b>Modo teste:</b> mexa à vontade, mas nada fica salvo. Ao recarregar a página, tudo volta ao exemplo.</p>
-            <Link href="/entrar?modo=criar" onClick={() => sair()} className="rounded-full bg-amber-950 px-4 py-2 font-bold text-amber-50">Criar minha conta grátis</Link>
+          <div role="status" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-linha bg-white px-4 py-3 text-sm">
+            <p className="min-w-60 flex-1"><b>Modo teste:</b> mexa à vontade, mas nada fica salvo. Ao recarregar a página, tudo volta ao exemplo.</p>
+            <Link href="/entrar?modo=criar" onClick={() => sair()} className="rounded-xl bg-tinta px-4 py-2 font-semibold text-white">Criar minha conta grátis</Link>
           </div>
         )}
         {/* no celular o botão de abrir/fechar fica no topo da página */}

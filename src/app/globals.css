@@ -6,6 +6,8 @@
   --color-fundo: #f6f5f3;
   --color-linha: #ebe8e4;
   --color-suave: #6f6a64;
+  --color-pimenta: #D9342B;
+  --color-roxo: #9b3fe8;
 }
 
 :root { --cor: #D9342B; }
@@ -63,15 +65,21 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Visual da marca (landing e painel) ---------- */
 .visual-marca {
-  --color-fundo: #f4efe6; --color-linha: #e6ded0; --color-tinta: #1c1a16; --color-suave: #6e665b;
+  --color-fundo: #f3f3f3; --color-linha: #dedede; --color-tinta: #111111; --color-suave: #5f5e5e;
+  --radius-xl: .5rem; --radius-2xl: .5rem; --radius-3xl: .875rem;
+  --sombra-fina: 0 0 0 1px var(--color-linha);
   background: var(--color-fundo); color: var(--color-tinta);
+  font-family: var(--f-display), system-ui, sans-serif;
 }
-.font-display { font-family: var(--f-display), var(--f-moderna), system-ui, sans-serif; letter-spacing: -0.01em; font-weight: 700 !important; }
-.titulo-gigante { font-family: var(--f-display), system-ui, sans-serif; font-weight: 700; line-height: .92; letter-spacing: -0.025em; }
-
-@keyframes correr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.faixa-correndo { animation: correr 32s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .faixa-correndo { animation: none; } }
+/* o cardápio da loja dentro do painel não herda os cantos da marca */
+.tema-loja { --radius-xl: .75rem; --radius-2xl: 1rem; --radius-3xl: 1.5rem; }
+.font-display { font-family: var(--f-display), system-ui, sans-serif; letter-spacing: -0.02em; font-weight: 400 !important; }
+.titulo-gigante { font-family: var(--f-display), system-ui, sans-serif; font-weight: 400; line-height: 1.04; letter-spacing: -0.035em; word-spacing: .06em; text-wrap: balance; }
+/* botões com texto: canto de 8px (os redondos só de ícone continuam redondos) */
+.visual-marca :is(a, button)[class*="rounded-full"][class*="px-"]:not(.tema-loja *) { border-radius: .5rem; }
+/* cartões do painel: linha fina no lugar da sombra */
+.visual-marca .bg-white.shadow-sm:not(.tema-loja *) { box-shadow: var(--sombra-fina); }
+.visual-marca :is(a, button, summary):focus-visible:not(.tema-loja *) { outline: 2px solid var(--color-roxo); outline-offset: 2px; }
 
 /* ---------- Modo reels ---------- */
 @keyframes reels-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
@@ -82,14 +90,17 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Modo escuro do painel ---------- */
 .painel-escuro {
-  --color-fundo: #141312; --color-linha: #34302c; --color-tinta: #f1ece4; --color-suave: #a8a094;
+  --color-fundo: #111214; --color-linha: #2d3036; --color-tinta: #f4f5f6; --color-suave: #a3a7ae;
   color-scheme: dark;
 }
-.painel-escuro .bg-white:not(.tema-loja, .tema-loja *) { background-color: #201e1b; }
+.painel-escuro .bg-white:not(.tema-loja, .tema-loja *) { background-color: #1b1d20; }
 .painel-escuro .hover\:bg-red-50:hover { background-color: rgb(239 68 68 / .12); }
+/* a bolinha dos interruptores continua branca */
+.painel-escuro :is(.bg-green-600, .bg-red-400) > .bg-white:not(.tema-loja *) { background-color: #fff; }
+.painel-escuro :is(.border-green-200, .border-red-200):not(.tema-loja *) { border-color: rgb(255 255 255 / .14); }
 /* botões e cartões "tinta" viram claros: o texto deles fica escuro */
 .painel-escuro .bg-tinta:not(.tema-loja *),
-.painel-escuro .bg-tinta:not(.tema-loja *) [class*="text-white"] { color: #141312; }
+.painel-escuro .bg-tinta:not(.tema-loja *) [class*="text-white"] { color: #0d111b; }
 .painel-escuro .leaflet-container { filter: brightness(.85) contrast(1.05); }
 .painel-escuro .border-black\/10:not(.tema-loja *) { border-color: rgb(255 255 255 / .14); }
 .painel-escuro :is(.bg-green-50, .bg-green-100, .bg-emerald-50):not(.tema-loja *) { background-color: rgb(34 197 94 / .14); }
@@ -103,24 +114,70 @@ body { -webkit-tap-highlight-color: transparent; }
 .painel-escuro :is(.text-blue-700, .text-blue-800):not(.tema-loja *) { color: #93c5fd; }
 .painel-escuro :is(.text-violet-700, .text-purple-700):not(.tema-loja *) { color: #c4b5fd; }
 
-/* ---------- Estilo Fomi: traço grosso e sombra chapada, como a logo ---------- */
-.traco { border: 3px solid var(--color-tinta); }
-.sombra { box-shadow: 6px 6px 0 var(--color-tinta); }
-.sombra-sm { box-shadow: 4px 4px 0 var(--color-tinta); }
+/* margem lateral do site: 150px no computador, menor em telas pequenas */
+.lateral { padding-inline: clamp(1.25rem, 7vw, 90px); }
+@media (min-width: 1280px) { .lateral { padding-inline: 150px; } }
+
+/* ---------- Abertura da landing (CSS: começa antes do JavaScript carregar) ---------- */
+@keyframes entra { from { opacity: 0; transform: translateY(20px); } }
+@keyframes entra-linha { from { transform: translateY(110%); } }
+@keyframes entra-foto { from { opacity: 0; transform: scale(1.08); } }
+.entra { animation: entra .7s cubic-bezier(0.23,1,0.32,1) both; }
+.entra-linha { animation: entra-linha .9s cubic-bezier(0.23,1,0.32,1) both; }
+.entra-foto { animation: entra-foto 1.4s cubic-bezier(0.23,1,0.32,1) both; }
+@keyframes so-aparece { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .entra, .entra-linha, .entra-foto { animation: so-aparece .3s ease-out both; } }
+
+/* ---------- Cartões e botões da marca ---------- */
+.cartao { background: #fff; border-radius: .5rem; box-shadow: var(--sombra-fina); }
+.painel { overflow: hidden; border-radius: 30px; }
 .botao-fomi {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  border: 2.5px solid var(--color-tinta); border-radius: 9999px; padding: .8rem 1.5rem;
-  font-family: var(--f-display), system-ui, sans-serif; font-weight: 600; font-size: 1.05rem;
-  box-shadow: 4px 4px 0 var(--color-tinta);
-  transition: transform .16s cubic-bezier(0.23,1,0.32,1), box-shadow .16s cubic-bezier(0.23,1,0.32,1);
+  min-height: 2.875rem; padding: 0 1.25rem; border-radius: .5rem; white-space: nowrap; font-size: 1.0625rem;
+  transition: background-color .16s ease-out, transform .16s cubic-bezier(0.23,1,0.32,1);
 }
+.botao-fomi:active { transform: scale(.98); }
+.botao-primario { background: var(--color-roxo); color: #fff; }
+.botao-linha { background: #fff; color: #8527d3; box-shadow: inset 0 0 0 1.5px var(--color-roxo); }
+.botao-contorno { background: #fff; color: var(--color-tinta); box-shadow: inset 0 0 0 1px var(--color-linha); }
 @media (hover: hover) and (pointer: fine) {
-  .botao-fomi:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-tinta); }
+  .botao-primario:hover { background: #8527d3; }
+  .botao-linha:hover { background: #f6ecfe; }
+  .botao-contorno:hover { background: #ececec; }
 }
-.botao-fomi:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--color-tinta); }
-.botao-tomate { background: #D9342B; color: #fff; }
-.botao-branco { background: #fff; color: var(--color-tinta); }
-.botao-tinta { background: var(--color-tinta); color: #fff; }
+
+/* ---------- Comidas da abertura: onde cada uma flutua (--x/--y a partir do centro, --s tamanho) ---------- */
+.palco-hero { --e: .72; }
+.voa-0 { --x: 14vw; --y: -21svh; --s: .92; }
+.voa-1 { --x: -27vw; --y: -27svh; --s: .72; }
+.voa-2 { --x: -30vw; --y: -5svh; --s: .5; }
+.voa-3 { --x: 37vw; --y: -36svh; --s: .5; }
+.voa-4 { --x: 30vw; --y: -3svh; --s: .5; }
+.voa-5 { --x: 3vw; --y: -35svh; --s: .38; }
+@media (min-width: 1024px) {
+  .palco-hero { --e: .9; }
+  .voa-0 { --x: 6vw; --y: -12svh; --s: 1.65; }
+  .voa-1 { --x: -15vw; --y: -26svh; --s: 1.1; }
+  .voa-2 { --x: -35vw; --y: -20svh; --s: 1; }
+  .voa-3 { --x: 27vw; --y: -27svh; --s: 1.05; }
+  .voa-4 { --x: 41vw; --y: -4svh; --s: .85; }
+  .voa-5 { --x: 23vw; --y: 9svh; --s: .8; }
+}
+@media (min-width: 1024px) and (min-height: 860px) { .palco-hero { --e: 1.12; } }
+@media (min-width: 1024px) and (max-height: 859px) {
+  .palco-hero { --e: .84; }
+  .voa-0 { --x: 4vw; --y: -16svh; --s: 1.2; }
+  .voa-1 { --x: -15vw; --y: -24svh; --s: .8; }
+  .voa-2 { --x: -35vw; --y: -22svh; --s: .75; }
+  .voa-3 { --x: 24vw; --y: -27svh; --s: .75; }
+  .voa-4 { --x: 40vw; --y: -13svh; --s: .65; }
+  .voa-5 { --x: 21vw; --y: -1svh; --s: .55; }
+}
+@keyframes boia { from { transform: translateY(-8px); } to { transform: translateY(8px); } }
+.boia { animation: boia 3.2s ease-in-out infinite alternate; }
+:is(.voa-1, .voa-4) .boia { animation-duration: 3.9s; animation-delay: -1.4s; }
+:is(.voa-2, .voa-5) .boia { animation-duration: 2.8s; animation-delay: -2.1s; }
+@media (prefers-reduced-motion: reduce) { .boia { animation: none; } }
 
 /* cardápio do cliente (e a prévia do painel): rola sem mostrar a barra */
 /* vale para tudo dentro dele: a página, as fileiras que rolam de lado (atalhos, abas) e as janelas */

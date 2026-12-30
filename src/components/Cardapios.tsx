@@ -63,7 +63,7 @@ export function TrocarCardapio({ rotulo = "Seus cardápios:", className = "" }: 
           const ativo = !lista || l.id === lista.ativa;
           const estilo = ativo ? estiloAtual : l.estilo;
           return (
-            <span key={l.id} className={`flex items-center rounded-full border ${ativo ? "border-tinta bg-tinta text-white" : "border-linha bg-white"}`}>
+            <span key={l.id} className={`flex items-center rounded-[.625rem] border ${ativo ? "border-tinta bg-tinta text-white" : "border-linha bg-white"}`}>
               <button
                 disabled={ocupado || ativo}
                 onClick={() => abrir(l.id)}

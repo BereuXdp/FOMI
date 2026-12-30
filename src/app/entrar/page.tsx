@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, FlaskConical, Info } from "lucide-react";
+import { FlaskConical, Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { MARCA } from "@/lib/marca";
+import { Comida } from "@/components/landing/Pecas";
 import { FomiLogo } from "@/components/Logo";
 import { fone } from "@/lib/formato";
 import { useSessao } from "@/lib/sessao";
@@ -55,20 +56,20 @@ function Entrar() {
   /** Entra na conta de teste (a loja de exemplo do site, com o Pro liberado). */
   const entrarTeste = () => ir("teste");
 
-  const campo = "w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 outline-none transition focus:border-tinta";
+  const campo = "w-full rounded-xl border border-linha bg-white px-4 py-3 outline-none transition-colors focus:border-tinta focus:ring-1 focus:ring-tinta";
 
   return (
-    <div className="visual-marca grid min-h-dvh lg:grid-cols-2">
+    <div className="visual-marca grid min-h-dvh !bg-white lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
         <Link href="/" aria-label={MARCA.nome} className="self-start"><FomiLogo tamanho={34} /></Link>
         <div className="mx-auto my-auto w-full max-w-sm py-12">
-          {saiu && <p role="status" className="mb-6 rounded-2xl bg-white p-3 text-sm font-semibold">Você saiu do painel.</p>}
-          <h1 className="font-display text-5xl font-extrabold leading-[0.95]">{modo === "entrar" ? "Bom te ver de novo." : "Crie seu cardápio grátis."}</h1>
-          <p className="mt-3 text-suave">{modo === "entrar" ? "Entre para ver os pedidos da sua loja." : "Sem cartão e sem comissão por pedido."}</p>
+          {saiu && <p role="status" className="cartao mb-6 p-3 text-sm font-semibold">Você saiu do painel.</p>}
+          <h1 className="font-display text-[2.75rem] leading-none text-balance">{modo === "entrar" ? "Bom te ver de novo" : "Crie seu cardápio grátis"}</h1>
+          <p className="mt-3 text-suave">{modo === "entrar" ? "Entre para cuidar do seu cardápio." : "Sem cartão e sem comissão por pedido."}</p>
 
-          <div className="mt-8 flex rounded-full bg-white p-1 text-sm font-bold" role="tablist">
+          <div className="mt-8 flex rounded-lg bg-[#ececec] p-1 text-sm font-semibold" role="tablist">
             {(["entrar", "criar"] as const).map((m) => (
-              <button key={m} role="tab" aria-selected={modo === m} onClick={() => { setModo(m); setErro(""); }} className={`flex-1 rounded-full py-2.5 ${modo === m ? "bg-tinta text-[#f4efe6]" : "text-suave"}`}>
+              <button key={m} role="tab" aria-selected={modo === m} onClick={() => { setModo(m); setErro(""); }} className={`flex-1 rounded-md py-2.5 transition-colors ${modo === m ? "bg-white shadow-sm" : "text-suave"}`}>
                 {m === "entrar" ? "Entrar" : "Criar conta"}
               </button>
             ))}
@@ -98,28 +99,30 @@ function Entrar() {
               </label>
             )}
             {erro && <p role="alert" className="text-sm font-semibold text-red-600">{erro}</p>}
-            <button disabled={enviando} className="botao-fomi botao-tomate w-full !py-4 disabled:opacity-60">
-              {modo === "entrar" ? "Entrar" : "Criar meu cardápio"} <ArrowRight className="size-4" />
+            <button disabled={enviando} className="botao-fomi botao-primario w-full disabled:opacity-60">
+              {modo === "entrar" ? "Entrar" : "Criar meu cardápio"}
             </button>
           </form>
 
           <div className="my-5 flex items-center gap-3 text-xs font-semibold text-suave">
             <span className="h-px flex-1 bg-linha" /> ou <span className="h-px flex-1 bg-linha" />
           </div>
-          <button type="button" disabled={enviando} onClick={entrarTeste} className="botao-fomi botao-branco w-full !py-3.5 disabled:opacity-60">
+          <button type="button" disabled={enviando} onClick={entrarTeste} className="botao-fomi botao-contorno w-full disabled:opacity-60">
             <FlaskConical className="size-4" /> Acessar sem conta (teste)
           </button>
 
           <p className="mt-6 flex gap-2 rounded-2xl border border-linha p-3 text-xs text-suave">
-            <Info className="size-4 shrink-0" /> A conta de teste é compartilhada: o que você mudar nela aparece para todo mundo que testar.
+            <Info className="size-4 shrink-0" /> No teste, nada fica salvo: ao recarregar a página, tudo volta ao exemplo.
           </p>
         </div>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="https://images.unsplash.com/photo-1606066889831-35faf6fa6ff6?auto=format&fit=crop&w=1400&q=75"
-        alt="" className="hidden h-dvh w-full object-cover lg:sticky lg:top-0 lg:block"
-      />
+      <div aria-hidden className="painel relative m-3 hidden bg-[linear-gradient(135deg,#ffd3c7,#f3cdea_50%,#d5c8ff)] lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)]">
+        <Comida nome="burger" className="boia absolute left-[16%] top-[27%] w-[68%]" />
+        <Comida nome="batata" className="boia absolute -left-[4%] top-[2%] w-[42%] -rotate-12" />
+        <Comida nome="donut" className="boia absolute -right-[7%] top-[5%] w-[42%]" />
+        <Comida nome="refri" className="boia absolute bottom-[1%] left-[1%] w-[36%]" />
+        <Comida nome="pizza" className="boia absolute -bottom-[3%] right-[2%] w-[44%] rotate-12" />
+      </div>
     </div>
   );
 }

@@ -80,9 +80,9 @@ export default function Dashboard() {
           <p className="text-suave">Quem está abrindo o seu cardápio{pro ? " e como a loja está vendendo" : ""}.</p>
         </div>
         {pro && (
-          <div className="flex rounded-full bg-white p-1 text-sm font-semibold shadow-sm" role="tablist">
+          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold shadow-sm" role="tablist">
             {([["hoje", "Hoje"], ["7", "7 dias"], ["30", "30 dias"]] as [Periodo, string][]).map(([k, t]) => (
-              <button key={k} role="tab" aria-selected={periodo === k} onClick={() => setPeriodo(k)} className={`rounded-full px-4 py-1.5 ${periodo === k ? "bg-tinta text-white" : ""}`}>{t}</button>
+              <button key={k} role="tab" aria-selected={periodo === k} onClick={() => setPeriodo(k)} className={`rounded-lg px-4 py-1.5 ${periodo === k ? "bg-tinta text-white" : ""}`}>{t}</button>
             ))}
           </div>
         )}
@@ -164,7 +164,7 @@ function Completo({ vendas, periodo, desde, soma }: { vendas: Venda[]; periodo: 
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-linha bg-linha lg:grid-cols-4">
         <Numero rotulo="Vendido" valor={brl(total)} />
         <Numero rotulo="Pedidos" valor={String(vendas.length)} />
         <Numero rotulo="Ticket médio" valor={brl(vendas.length ? total / vendas.length : 0)} />
@@ -229,7 +229,7 @@ function Acessos() {
   return (
     <section className="space-y-3">
       <h2 className="text-xl font-extrabold">Acessos ao cardápio</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-linha bg-linha lg:grid-cols-4">
         <Numero rotulo="Pessoas hoje" valor={String(hoje.pessoas)} />
         <Numero rotulo="Pessoas em 7 dias" valor={String(soma(ult7, "pessoas"))} extra={variacao(soma(ult7, "pessoas"), soma(ant7, "pessoas"))} />
         <Numero rotulo="Pessoas em 30 dias" valor={String(pessoas30)} />
@@ -320,9 +320,9 @@ function PratosMaisVistos({ pratos }: { pratos: VistaPrato[] }) {
 
 function Numero({ rotulo, valor, extra }: { rotulo: string; valor: string; extra?: React.ReactNode }) {
   return (
-    <div className="rounded-3xl bg-white p-5 shadow-sm">
+    <div className="bg-white p-5">
       <p className="text-sm text-suave">{rotulo}</p>
-      <p className="mt-1 text-2xl font-extrabold tabular-nums">{valor}</p>
+      <p className="font-display mt-2 text-4xl tabular-nums">{valor}</p>
       {extra && <p className="mt-0.5 text-xs font-semibold">{extra}</p>}
     </div>
   );

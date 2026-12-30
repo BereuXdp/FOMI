@@ -7,15 +7,15 @@ import "./globals.css";
 const moderna = localFont({ src: "../fontes/plus-jakarta-sans.woff2", weight: "200 800", variable: "--f-moderna" });
 const classica = localFont({ src: "../fontes/fraunces.woff2", weight: "100 900", variable: "--f-classica" });
 const arredondada = localFont({ src: "../fontes/nunito.woff2", weight: "200 1000", variable: "--f-arredondada" });
-// títulos: arredondada e gordinha, no clima das letras da logo Fomi
-const display = localFont({ src: "../fontes/fredoka.woff2", weight: "300 700", variable: "--f-display" });
+// marca (site e painel): uma família só, limpa, para a comida e a logo aparecerem
+const display = localFont({ src: "../fontes/plus-jakarta-sans.woff2", weight: "200 800", variable: "--f-display" });
 
 export const metadata: Metadata = {
   title: `${MARCA.nome} · Cardápio digital`,
   description: MARCA.slogan,
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#D9342B" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f3f3f3" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -35,9 +35,9 @@ export function VoltarTopo() {
           animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
           exit={{ opacity: 0, transform: "translateY(12px) scale(0.9)" }}
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-          className="botao-fomi botao-tomate fixed bottom-5 right-5 z-50 !size-14 !p-0"
+          className="botao-fomi botao-contorno fixed bottom-5 right-5 z-50 !size-12 !p-0"
         >
-          <ArrowUp className="size-6" />
+          <ArrowUp className="size-5" />
         </motion.button>
       )}
     </AnimatePresence>

@@ -12,14 +12,15 @@ export type Preferencias = {
   recolhido: boolean; // menu lateral só com ícones
   fundo: "creme" | "branco" | "cinza";
   textoGrande: boolean;
+  visual: number; // versão do visual em que a preferência foi guardada
   mudar: (p: Partial<Omit<Preferencias, "mudar">>) => void;
 };
 
 export const DESTAQUES = ["#D9342B", "#2F9E44", "#0CA678", "#1C7ED6", "#7048E8", "#D6336C", "#1C1A16"];
 
 export const FUNDOS: Record<Preferencias["fundo"], { nome: string; cor: string; linha: string }> = {
+  branco: { nome: "Claro", cor: "#f3f3f3", linha: "#dedede" },
   creme: { nome: "Creme", cor: "#f4efe6", linha: "#e6ded0" },
-  branco: { nome: "Branco", cor: "#fafafa", linha: "#e9e9e9" },
   cinza: { nome: "Cinza", cor: "#eef0f3", linha: "#dde1e6" },
 };
 
@@ -32,8 +33,9 @@ export const usePreferencias = create<Preferencias>()(
       modo: "claro",
       escuro: false,
       recolhido: false,
-      fundo: "creme",
+      fundo: "branco",
       textoGrande: false,
+      visual: 2,
       mudar: (p) => set(p),
     }),
     {
@@ -45,6 +47,9 @@ export const usePreferencias = create<Preferencias>()(
         const r = { ...atual, ...antigo, ...(salvo as object) } as Preferencias;
         // quem estava com o laranja antigo (cor padrão de antes) passa para o vermelho-pimenta
         if (r.destaque?.toLowerCase() === "#ff5b35") r.destaque = "#D9342B";
+        // o creme era o padrão até o visual 2: passa para o claro uma vez; quem escolher creme depois fica com ele
+        if ((salvo as Partial<Preferencias> | undefined)?.visual !== 2 && r.fundo === "creme") r.fundo = "branco";
+        r.visual = 2;
         return r;
       },
     },
