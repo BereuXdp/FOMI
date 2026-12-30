@@ -4,7 +4,7 @@
  * Leitores de arquivo do importador. Rodam no navegador (o arquivo não sai do computador),
  * e as bibliotecas pesadas só carregam quando usadas.
  */
-import { deIfood, deTabela, deTexto, type LinhaImportada } from "./importar";
+import { deIfood, deTabela, deTexto, htmlDoMhtml, type LinhaImportada } from "./importar";
 import type { Categoria, Produto } from "./tipos";
 
 export type Progresso = (texto: string, pct?: number) => void;
@@ -28,8 +28,9 @@ export async function lerArquivo(f: File, progresso: Progresso): Promise<Resulta
     if (Array.isArray(d)) return { tipo: "linhas", linhas: deTabela([Object.keys(d[0] ?? {}), ...d.map((o: object) => Object.values(o))]) };
     throw new Error("JSON em formato desconhecido.");
   }
-  if (e === "html" || e === "htm") {
-    const linhas = deIfood(await f.text());
+  if (["html", "htm", "mhtml", "mht"].includes(e)) {
+    const texto = await f.text();
+    const linhas = deIfood(e.startsWith("mht") ? htmlDoMhtml(texto) : texto);
     if (!linhas.length) throw new Error("Não achei pratos nessa página. Envie a página da sua loja no iFood salva pelo navegador (Ctrl+S), com o cardápio aparecendo.");
     return { tipo: "linhas", linhas };
   }

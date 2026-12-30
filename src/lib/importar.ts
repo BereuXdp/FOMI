@@ -311,13 +311,33 @@ export function deIfood(html: string): LinhaImportada[] {
       const t = (s: string) => a.querySelector(s)?.textContent?.trim() ?? "";
       // em promoção o iFood mostra o preço com desconto e o original; no cardápio vale o original
       const preco = lerPreco((t(".dish-card__price--original") || t(".dish-card__price")).replace(/a partir de/i, "")) ?? 0;
-      const arq = a.querySelector("img.dish-card__image:not(.dish-card__image-placeholder)")?.getAttribute("src")?.split("/").pop();
+      const src = a.querySelector("img.dish-card__image:not(.dish-card__image-placeholder)")?.getAttribute("src") ?? "";
+      const arq = src.split("/").pop();
       const loja = (a.getAttribute("href") ?? "").split("?")[0].split("/").pop();
       saida.push({
         id: novoId(), incluir: true, categoria, codigo: "", nome: t(".dish-card__description"), descricao: t(".dish-card__details"), preco, precosExtras: [],
-        foto: arq && loja ? `https://static-images.ifood.com.br/image/upload/t_high/pratos/${loja}/${encodeURIComponent(decodeURIComponent(arq))}` : undefined,
+        // .mhtml guarda o endereço original (vale para todas); o .html só o nome do arquivo, e aí o endereço é remontado
+        foto: src.startsWith("https://static-images.ifood.com.br/") ? src.replace(/\/upload\/t_[^/]+\//, "/upload/t_high/")
+          : arq && loja ? `https://static-images.ifood.com.br/image/upload/t_high/pratos/${loja}/${encodeURIComponent(decodeURIComponent(arq))}` : undefined,
       });
     }
   }
   return saida.filter((l) => l.nome);
+}
+
+/** "Página da Web, arquivo único" (.mhtml) do Chrome/Edge: devolve a parte HTML, que vem em quoted-printable. */
+export function htmlDoMhtml(mht: string) {
+  const fronteira = mht.match(/boundary="?([^"\r\n;]+)/i)?.[1];
+  const parte = fronteira && mht.split("--" + fronteira).find((p) => /content-type:\s*text\/html/i.test(p));
+  if (!parte) return "";
+  const i = parte.search(/\r?\n\r?\n/);
+  const cab = parte.slice(0, i), corpo = parte.slice(i).trim();
+  if (!/quoted-printable/i.test(cab)) return corpo;
+  const t = corpo.replace(/=\r?\n/g, "");
+  const bytes: number[] = [];
+  for (let k = 0; k < t.length; k++) {
+    const hex = t[k] === "=" ? t.slice(k + 1, k + 3) : "";
+    if (/^[0-9A-F]{2}$/i.test(hex)) { bytes.push(parseInt(hex, 16)); k += 2; } else bytes.push(t.charCodeAt(k));
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
 }

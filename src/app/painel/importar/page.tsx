@@ -401,7 +401,7 @@ export default function Importar() {
               </button>
               <input
                 ref={input} type="file" className="sr-only"
-                accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json,.html,.htm"
+                accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.pdf,.docx,.txt,.md,.json,.html,.htm,.mhtml,.mht"
                 onChange={(e) => { arquivo(e.target.files?.[0]); e.target.value = ""; }}
               />
             </>
@@ -458,9 +458,9 @@ export default function Importar() {
             <p className="flex items-center gap-2 font-bold"><Store className="size-5 text-[#ea1d2c]" /> Importar do iFood</p>
             <p className="mt-1.5 text-sm text-suave">Traz categorias, pratos, descrições, preços e fotos da sua loja no iFood. Faça no computador:</p>
             <ol className="mt-2 space-y-1.5 text-sm text-suave">
-              <li>1. Abra a página da sua loja no iFood</li>
-              <li>2. Aperte <b className="text-tinta">Ctrl+S</b> (no Mac, <b className="text-tinta">Cmd+S</b>) e salve</li>
-              <li>3. Envie aqui o arquivo que termina em <code className="text-xs">.html</code></li>
+              <li>1. Abra a página da sua loja no iFood e <b className="text-tinta">role até o fim</b>, para todas as fotos carregarem</li>
+              <li>2. Aperte <b className="text-tinta">Ctrl+S</b> (no Mac, <b className="text-tinta">Cmd+S</b>) e, em Tipo, escolha <b className="text-tinta">Página da Web, arquivo único</b></li>
+              <li>3. Envie aqui o arquivo que termina em <code className="text-xs">.mhtml</code></li>
             </ol>
             <button onClick={() => { setFonte("arquivo"); setTimeout(() => input.current?.click()); }} disabled={!!status} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ea1d2c] px-4 py-3 text-sm font-bold text-white disabled:opacity-40">
               <FileUp className="size-4" /> Enviar página do iFood
