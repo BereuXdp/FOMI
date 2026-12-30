@@ -116,7 +116,7 @@ function Entrar() {
           </p>
         </div>
       </div>
-      <div aria-hidden className="painel relative m-3 hidden bg-[linear-gradient(135deg,#ffd3c7,#f3cdea_50%,#d5c8ff)] lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)]">
+      <div aria-hidden className="painel relative m-3 hidden bg-[linear-gradient(135deg,#ffd3c7,#ffe2d4_50%,#ffe9a8)] lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)]">
         <Comida nome="burger" className="boia absolute left-[16%] top-[27%] w-[68%]" />
         <Comida nome="batata" className="boia absolute -left-[4%] top-[2%] w-[42%] -rotate-12" />
         <Comida nome="donut" className="boia absolute -right-[7%] top-[5%] w-[42%]" />

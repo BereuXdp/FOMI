@@ -19,19 +19,19 @@ export function Precos() {
       <div className="mx-auto flex w-fit rounded-lg border border-linha bg-white p-1">
         {(["mensal", "anual"] as Ciclo[]).map((c) => (
           <button key={c} onClick={() => setCiclo(c)} aria-pressed={ciclo === c} className={`rounded-md px-5 py-2 transition-colors ${ciclo === c ? "bg-tinta text-white" : "text-suave"}`}>
-            {c === "mensal" ? "Mensal" : <>Anual <span className={ciclo === c ? "text-[#d9a8ff]" : "text-[#8527d3]"}>−22%</span></>}
+            {c === "mensal" ? "Mensal" : <>Anual <span className={ciclo === c ? "text-[#ffb3ad]" : "text-[#b8281f]"}>−22%</span></>}
           </button>
         ))}
       </div>
 
       <div className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="flex flex-col rounded-[14px] border-[1.5px] border-roxo bg-white p-8 text-left lg:p-10">
+        <div className="flex flex-col rounded-[14px] border-[1.5px] border-pimenta bg-white p-8 text-left lg:p-10">
           <p className="font-display text-3xl">Grátis</p>
           <p className="mt-1 text-suave">Seu cardápio no ar, para o cliente ver.</p>
           <p className="mt-6 font-display text-5xl sm:text-6xl">R$ 0</p>
           <p className="text-suave">para sempre, sem cartão</p>
           <ul className="mt-6 flex-1 space-y-2.5 text-[17px]">
-            {GRATIS.map((t) => <li key={t} className="flex gap-2.5"><Check className="mt-0.5 size-5 shrink-0 text-roxo" /> {t}</li>)}
+            {GRATIS.map((t) => <li key={t} className="flex gap-2.5"><Check className="mt-0.5 size-5 shrink-0 text-pimenta" /> {t}</li>)}
           </ul>
           <Link href="/entrar?modo=criar" className="botao-fomi botao-primario mt-8">Criar meu cardápio grátis</Link>
         </div>
@@ -42,7 +42,7 @@ export function Precos() {
           <p className="mt-6 font-display text-5xl sm:text-6xl">{brl(p.mes)}<span className="text-lg text-suave">/mês</span></p>
           <p className="text-suave">{p.nota}</p>
           <ul className="mt-6 flex-1 space-y-2.5 text-[17px]">
-            {PRO.map((t) => <li key={t} className="flex gap-2.5"><Check className="mt-0.5 size-5 shrink-0 text-roxo" /> {t}</li>)}
+            {PRO.map((t) => <li key={t} className="flex gap-2.5"><Check className="mt-0.5 size-5 shrink-0 text-pimenta" /> {t}</li>)}
           </ul>
           <Link href="/painel/plano" className="botao-fomi botao-contorno mt-8">Quero ser avisado</Link>
         </div>
@@ -78,5 +78,5 @@ export function Precos() {
 
 function Marca({ v }: { v: boolean | string }) {
   if (typeof v === "string") return <span className="text-xs font-bold">{v}</span>;
-  return v ? <Check className="mx-auto size-5 text-roxo" aria-label="Tem" /> : <Minus className="mx-auto size-5 text-black/20" aria-label="Não tem" />;
+  return v ? <Check className="mx-auto size-5 text-pimenta" aria-label="Tem" /> : <Minus className="mx-auto size-5 text-black/20" aria-label="Não tem" />;
 }

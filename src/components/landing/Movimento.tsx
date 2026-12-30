@@ -101,7 +101,7 @@ export function BarraContada({ nome, valor, max, atraso = 0 }: { nome: string; v
   return (
     <motion.li viewport={{ once: true, amount: 1 }} onViewportEnter={() => { if (reduzir) n.set(valor); else animate(n, valor, { duration: 1.1, ease: EASE_OUT, delay: atraso }); }}>
       <p className="flex justify-between font-semibold"><span>{nome}</span><motion.span className="tabular-nums">{texto}</motion.span></p>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-linha"><motion.div className="h-full origin-left rounded-full bg-roxo" style={{ transform }} /></div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-linha"><motion.div className="h-full origin-left rounded-full bg-pimenta" style={{ transform }} /></div>
     </motion.li>
   );
 }

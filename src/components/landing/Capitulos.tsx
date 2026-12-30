@@ -59,7 +59,7 @@ function Marcador() {
       {ativo && (
         <motion.nav aria-label="Capítulos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed bottom-24 right-3.5 z-30 hidden w-[122px] gap-1.5 xl:grid">
           {CAPITULOS.map((c) => (
-            <a key={c.id} href={`#${c.id}`} aria-current={ativo === c.id ? "true" : undefined} className={`rounded-lg border bg-white py-2.5 text-center text-[15px] transition-colors ${ativo === c.id ? "border-roxo" : "border-linha text-suave hover:text-tinta"}`}>{c.nome}</a>
+            <a key={c.id} href={`#${c.id}`} aria-current={ativo === c.id ? "true" : undefined} className={`rounded-lg border bg-white py-2.5 text-center text-[15px] transition-colors ${ativo === c.id ? "border-pimenta" : "border-linha text-suave hover:text-tinta"}`}>{c.nome}</a>
           ))}
         </motion.nav>
       )}
@@ -78,7 +78,7 @@ const LIDOS: [string, NomeComida, string, string][] = [
 function Importar() {
   const reduzir = useReduzir();
   return (
-    <Revelar className="painel bg-[linear-gradient(115deg,#ffd3c7,#f3cdea_55%,#dccbff)] px-4 py-10 sm:px-10 lg:py-24">
+    <Revelar className="painel bg-[linear-gradient(115deg,#ffd3c7,#ffe2d4_55%,#ffe9a8)] px-4 py-10 sm:px-10 lg:py-24">
       <motion.div initial="fora" whileInView="dentro" viewport={{ once: true, amount: 0.4 }} className="mx-auto grid max-w-5xl gap-3 lg:grid-cols-[1fr_1.15fr]">
         <div className="rounded-[14px] bg-white/55 p-6 lg:p-8">
           <p className="text-suave">O que você manda</p>
@@ -125,7 +125,7 @@ function Temas() {
         <div role="group" aria-label="Temas" className="flex flex-wrap gap-1.5 lg:flex-col lg:items-start lg:gap-0">
           {TEMAS.map(([arq, nome], i) => (
             <button key={arq} type="button" aria-pressed={i === ativo} onClick={() => setAtivo(i)} onPointerEnter={(e) => e.pointerType === "mouse" && setAtivo(i)}
-              className={`rounded-lg px-3.5 py-2 text-left transition-colors duration-200 max-lg:border lg:px-0 lg:py-1 lg:text-[clamp(2rem,3.2vw,3.25rem)] lg:leading-[1.15] lg:tracking-[-0.03em] ${i === ativo ? "border-roxo bg-white lg:bg-transparent" : "border-black/15 lg:text-black/55"}`}>
+              className={`rounded-lg px-3.5 py-2 text-left transition-colors duration-200 max-lg:border lg:px-0 lg:py-1 lg:text-[clamp(2rem,3.2vw,3.25rem)] lg:leading-[1.15] lg:tracking-[-0.03em] ${i === ativo ? "border-pimenta bg-white lg:bg-transparent" : "border-black/15 lg:text-black/55"}`}>
               {nome}
             </button>
           ))}
@@ -159,7 +159,7 @@ function Pilha() {
           <p className="flex w-fit items-center gap-3 rounded-[14px] bg-white py-2 pl-3 pr-5 text-[#111]"><Comida nome="batata" className="size-14" />Batata frita G, R$ 22,90</p>
         </div>
       </Carta>
-      <Carta i={2} className="bg-[#e4d3ff]" titulo="Pratos em tela cheia" texto="O cliente desliza pelos pratos como no Instagram.">
+      <Carta i={2} className="bg-[#ffd2b0]" titulo="Pratos em tela cheia" texto="O cliente desliza pelos pratos como no Instagram.">
         <div className="flex w-full justify-center gap-3">
           {([["pizza", "#ffb8a6"], ["donut", "#fff"], ["sushi", "#b9dcff"]] as [NomeComida, string][]).map(([id, cor], i) => (
             <div key={id} style={{ background: cor }} className={`grid aspect-[9/16] max-h-full min-w-0 max-w-48 flex-1 place-items-center rounded-[14px] ${i === 1 ? "lg:-translate-y-6" : "lg:translate-y-4"}`}><Comida nome={id} className="w-[92%]" /></div>

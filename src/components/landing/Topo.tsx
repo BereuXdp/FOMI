@@ -10,10 +10,10 @@ export function Topo() {
       <nav aria-label="Principal" className="lateral grid h-[4.25rem] grid-cols-[1fr_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" aria-label={MARCA.nome} className="justify-self-start"><FomiLogo tamanho={30} /></Link>
         <div className="hidden gap-8 lg:flex">
-          {LINKS.map(([h, t]) => <a key={h} href={h} className="transition-colors hover:text-roxo">{t}</a>)}
+          {LINKS.map(([h, t]) => <a key={h} href={h} className="transition-colors hover:text-pimenta">{t}</a>)}
         </div>
         <div className="flex items-center gap-1 justify-self-end sm:gap-3">
-          <Link href="/entrar" className="px-3 py-2 transition-colors hover:text-roxo">Entrar</Link>
+          <Link href="/entrar" className="px-3 py-2 transition-colors hover:text-pimenta">Entrar</Link>
           <Link href="/entrar?modo=criar" className="botao-fomi botao-linha">Criar grátis</Link>
         </div>
       </nav>
